@@ -1,5 +1,9 @@
 // Patangbaaz Online — Cloud-Ready WebSocket & Static File Server (Render Singapore / LAN)
-// Supports two Online modes: "festival_fights" and "kite_royale" (round-based battle royale).
+// Supports two Online modes:
+//   1. "festival_fights" — time-bound rooftop duel match with 1st/2nd/3rd podium
+//   2. "kite_royale"     — round-based battle royale with last-kite-flying points
+// Both modes feature a 30-second post-match Replay lobby with random next map,
+// live kite switching, and host parameter tweaking.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -10,6 +14,8 @@ const PORT = Number(process.env.PORT) || 8080;
 const INDEX_FILE = path.join(__dirname, 'index.html');
 const WORLD_W = 2400;
 const WORLD_H = 1000;
+const VALID_MAPS = ['jaipur', 'jibhi', 'shola', 'agonda', 'thar'];
+const REPLAY_COUNTDOWN_MS = 30000;
 
 // Cache index.html in memory for instant cold-response serving after startup
 let cachedHtml = null;
@@ -35,18 +41,31 @@ function clamp(v, min, max, fallback = 0) {
   return n < min ? min : (n > max ? max : n);
 }
 
+function pickRandomMap(excludeMapId) {
+  const pool = VALID_MAPS.filter((m) => m !== excludeMapId);
+  const src = pool.length > 0 ? pool : VALID_MAPS;
+  return src[Math.floor(Math.random() * src.length)];
+}
+
 function getRoom(code) {
   const key = sanitizeRoomCode(code);
   if (!rooms.has(key)) {
     rooms.set(key, {
       code: key,
       hostId: null,
+      mapId: 'jaipur',
+      nextMapId: null,
       mode: 'festival_fights', // 'festival_fights' | 'kite_royale'
       totalRounds: 5,
       currentRound: 1,
+      durationSec: 180,
+      matchEndsAt: null,
+      timeLeftSec: 180,
       roundActive: false,
       roundEnding: false,
       matchOver: false,
+      replayReady: new Set(),
+      replayEndsAt: null,
       nextRoundTimer: null,
       players: new Map(),
       wind: { angle: 0.14, speed: 48, targetAngle: 0.14, targetSpeed: 48, timer: 4 }
@@ -85,6 +104,150 @@ function broadcast(room, obj) {
       try { pl.ws.send(payload); } catch {}
     }
   });
+}
+
+function buildStandings(room) {
+  const standings = [];
+  room.players.forEach((p) => {
+    standings.push({
+      id: p.id,
+      name: p.name,
+      kiteId: p.kiteId,
+      points: p.points,
+      pench: p.pench,
+      streak: p.streak,
+      lost: p.lost
+    });
+  });
+  if (room.mode === 'kite_royale') {
+    standings.sort((a, b) => (b.points - a.points) || (b.pench - a.pench) || a.name.localeCompare(b.name));
+  } else {
+    standings.sort((a, b) => (b.pench - a.pench) || (b.streak - a.streak) || (a.lost - b.lost) || a.name.localeCompare(b.name));
+  }
+  return standings;
+}
+
+function broadcastReplayUpdate(room) {
+  const replayLeftSec = room.replayEndsAt
+    ? Math.max(0, Math.ceil((room.replayEndsAt - Date.now()) / 1000))
+    : 0;
+  broadcast(room, {
+    type: 'replay_update',
+    hostId: room.hostId,
+    onlineMode: room.mode,
+    totalRounds: room.totalRounds,
+    durationSec: room.durationSec,
+    nextMapId: room.nextMapId || room.mapId,
+    replayLeftSec,
+    readyIds: Array.from(room.replayReady),
+    readyCount: room.replayReady.size,
+    totalCount: room.players.size
+  });
+}
+
+function endOnlineMatch(room) {
+  if (room.matchOver) return;
+  if (room.nextRoundTimer) {
+    clearTimeout(room.nextRoundTimer);
+    room.nextRoundTimer = null;
+  }
+  room.matchOver = true;
+  room.roundActive = false;
+  room.roundEnding = false;
+  room.matchEndsAt = null;
+  room.timeLeftSec = 0;
+  room.replayReady.clear();
+  room.replayEndsAt = Date.now() + REPLAY_COUNTDOWN_MS;
+  room.nextMapId = pickRandomMap(room.mapId);
+
+  const standings = buildStandings(room);
+  broadcast(room, {
+    type: 'match_end',
+    onlineMode: room.mode,
+    mapId: room.mapId,
+    nextMapId: room.nextMapId,
+    hostId: room.hostId,
+    totalRounds: room.totalRounds,
+    durationSec: room.durationSec,
+    replayLeftSec: Math.round(REPLAY_COUNTDOWN_MS / 1000),
+    readyIds: [],
+    readyCount: 0,
+    totalCount: room.players.size,
+    standings
+  });
+}
+
+function startReplayMatch(room) {
+  if (room.players.size === 0) return;
+  if (room.nextRoundTimer) {
+    clearTimeout(room.nextRoundTimer);
+    room.nextRoundTimer = null;
+  }
+  room.mapId = VALID_MAPS.includes(room.nextMapId) ? room.nextMapId : pickRandomMap(room.mapId);
+  room.nextMapId = null;
+  room.matchOver = false;
+  room.replayEndsAt = null;
+  room.replayReady.clear();
+  room.currentRound = 1;
+  room.roundEnding = false;
+
+  const spawns = {};
+  room.players.forEach((p) => { p.alive = false; });
+  room.players.forEach((p) => {
+    const sp = pickSpreadSpawn(room, p.id);
+    p.x = sp.x;
+    p.y = sp.y;
+    p.anchorX = sp.x;
+    p.vx = 0;
+    p.vy = 0;
+    p.angle = 0;
+    p.pulling = false;
+    p.shield = false;
+    p.invis = false;
+    p.dash = false;
+    p.peinchHeat = 0;
+    p.score = 0;
+    p.points = 0;
+    p.pench = 0;
+    p.streak = 0;
+    p.lost = 0;
+    p.alive = true;
+    spawns[p.id] = sp;
+  });
+
+  if (room.mode === 'kite_royale') {
+    room.roundActive = room.players.size >= 2;
+    room.matchEndsAt = null;
+    room.timeLeftSec = 0;
+  } else {
+    room.roundActive = true;
+    room.matchEndsAt = Date.now() + room.durationSec * 1000;
+    room.timeLeftSec = room.durationSec;
+  }
+
+  broadcast(room, {
+    type: 'match_restart',
+    onlineMode: room.mode,
+    mapId: room.mapId,
+    hostId: room.hostId,
+    round: room.currentRound,
+    totalRounds: room.totalRounds,
+    durationSec: room.durationSec,
+    timeLeftSec: room.timeLeftSec,
+    roundActive: room.roundActive,
+    spawns
+  });
+}
+
+function checkReplayStart(room) {
+  if (!room.matchOver || room.players.size === 0) return;
+  let allReady = true;
+  room.players.forEach((_, pid) => {
+    if (!room.replayReady.has(pid)) allReady = false;
+  });
+  if (allReady) {
+    startReplayMatch(room);
+  }
 }
 
 function startRoyaleRound(room, roundNum) {
@@ -158,23 +321,7 @@ function checkRoyaleRoundEnd(room) {
       if (room.players.size === 0) return;
 
       if (room.currentRound >= room.totalRounds) {
-        room.matchOver = true;
-        room.roundEnding = false;
-        const standings = [];
-        room.players.forEach((p) => {
-          standings.push({
-            id: p.id,
-            name: p.name,
-            points: p.points,
-            pench: p.pench
-          });
-        });
-        standings.sort((a, b) => (b.points - a.points) || (b.pench - a.pench) || a.name.localeCompare(b.name));
-        broadcast(room, {
-          type: 'royale_match_end',
-          totalRounds: room.totalRounds,
-          standings
-        });
+        endOnlineMatch(room);
       } else {
         startRoyaleRound(room, room.currentRound + 1);
       }
@@ -185,8 +332,10 @@ function checkRoyaleRoundEnd(room) {
 function removePlayer(room, id) {
   if (!room) return;
   room.players.delete(id);
+  room.replayReady.delete(id);
   if (room.hostId === id) {
-    room.hostId = null;
+    const nextHost = room.players.keys().next();
+    room.hostId = nextHost.done ? null : nextHost.value;
   }
   if (room.players.size === 0) {
     if (room.nextRoundTimer) {
@@ -194,6 +343,9 @@ function removePlayer(room, id) {
       room.nextRoundTimer = null;
     }
     rooms.delete(room.code);
+  } else if (room.matchOver) {
+    broadcastReplayUpdate(room);
+    checkReplayStart(room);
   } else if (room.mode === 'kite_royale') {
     checkRoyaleRoundEnd(room);
   }
@@ -231,10 +383,13 @@ const server = http.createServer((req, res) => {
       if (r.players.size === 0) return;
       list.push({
         code: r.code,
+        mapId: r.mapId,
         mode: r.mode,
         players: r.players.size,
         currentRound: r.currentRound,
         totalRounds: r.totalRounds,
+        durationSec: r.durationSec,
+        timeLeftSec: Math.ceil(r.timeLeftSec || 0),
         roundActive: r.roundActive,
         matchOver: r.matchOver
       });
@@ -295,9 +450,11 @@ wss.on('connection', (ws) => {
       }
       activeRoom = getRoom(msg.room);
 
+      const reqMap = VALID_MAPS.includes(msg.mapId) ? msg.mapId : 'jaipur';
       const reqRole = msg.role === 'host' ? 'host' : 'join';
       const reqMode = msg.onlineMode === 'kite_royale' ? 'kite_royale' : 'festival_fights';
       const reqRounds = Math.max(1, Math.min(20, parseInt(msg.totalRounds, 10) || 5));
+      const reqDuration = Math.max(30, Math.min(1800, parseInt(msg.durationSec, 10) || 180));
 
       if (reqRole === 'host' && activeRoom.players.size > 0 && !activeRoom.matchOver) {
         ws.send(JSON.stringify({
@@ -305,6 +462,7 @@ wss.on('connection', (ws) => {
           room: activeRoom.code,
           onlineMode: activeRoom.mode,
           totalRounds: activeRoom.totalRounds,
+          durationSec: activeRoom.durationSec,
           message: 'Server already hosted, please use the Join option.'
         }));
         activeRoom = null;
@@ -313,33 +471,32 @@ wss.on('connection', (ws) => {
 
       if (activeRoom.players.size === 0) {
         activeRoom.hostId = id;
+        activeRoom.mapId = reqMap;
+        activeRoom.nextMapId = null;
         activeRoom.mode = reqMode;
         activeRoom.totalRounds = reqRounds;
+        activeRoom.durationSec = reqDuration;
         activeRoom.currentRound = 1;
         activeRoom.roundActive = false;
         activeRoom.roundEnding = false;
         activeRoom.matchOver = false;
+        activeRoom.replayReady.clear();
+        activeRoom.replayEndsAt = null;
         if (activeRoom.nextRoundTimer) {
           clearTimeout(activeRoom.nextRoundTimer);
           activeRoom.nextRoundTimer = null;
         }
-      } else if (activeRoom.mode === 'kite_royale' && activeRoom.matchOver) {
-        activeRoom.totalRounds = reqRounds;
-        activeRoom.currentRound = 1;
-        activeRoom.roundActive = false;
-        activeRoom.roundEnding = false;
-        activeRoom.matchOver = false;
-        activeRoom.players.forEach((pl) => {
-          pl.points = 0;
-          pl.pench = 0;
-          pl.streak = 0;
-          pl.lost = 0;
-          pl.alive = true;
-        });
+        if (reqMode === 'festival_fights') {
+          activeRoom.matchEndsAt = Date.now() + reqDuration * 1000;
+          activeRoom.timeLeftSec = reqDuration;
+        } else {
+          activeRoom.matchEndsAt = null;
+          activeRoom.timeLeftSec = 0;
+        }
       }
 
       const sp = pickSpreadSpawn(activeRoom, id);
-      const joinAlive = (activeRoom.mode === 'kite_royale' && (activeRoom.roundActive || activeRoom.roundEnding)) ? false : true;
+      const joinAlive = (activeRoom.matchOver || (activeRoom.mode === 'kite_royale' && (activeRoom.roundActive || activeRoom.roundEnding))) ? false : true;
 
       activeRoom.players.set(id, {
         id,
@@ -359,31 +516,57 @@ wss.on('connection', (ws) => {
         peinchHeat: 0,
         score: 0,
         points: 0,
-        pench: activeRoom.mode === 'kite_royale' ? 0 : Math.max(0, parseInt(msg.pench, 10) || 0),
-        streak: activeRoom.mode === 'kite_royale' ? 0 : Math.max(0, parseInt(msg.streak, 10) || 0),
-        lost: activeRoom.mode === 'kite_royale' ? 0 : Math.max(0, parseInt(msg.lost, 10) || 0),
+        pench: 0,
+        streak: 0,
+        lost: 0,
         alive: joinAlive
       });
+
+      const replayLeftSec = activeRoom.replayEndsAt
+        ? Math.max(0, Math.ceil((activeRoom.replayEndsAt - Date.now()) / 1000))
+        : 0;
 
       ws.send(JSON.stringify({
         type: 'joined',
         id,
         room: activeRoom.code,
+        hostId: activeRoom.hostId,
         x: sp.x,
         y: sp.y,
+        mapId: activeRoom.mapId,
+        nextMapId: activeRoom.nextMapId,
         onlineMode: activeRoom.mode,
         currentRound: activeRoom.currentRound,
         totalRounds: activeRoom.totalRounds,
+        durationSec: activeRoom.durationSec,
+        timeLeftSec: Math.max(0, activeRoom.timeLeftSec || 0),
         roundActive: activeRoom.roundActive,
         matchOver: activeRoom.matchOver,
+        replayLeftSec,
         alive: joinAlive
       }));
 
-      if (
+      // If someone joins during the post-match replay screen, show them the replay lobby immediately
+      if (activeRoom.matchOver) {
+        ws.send(JSON.stringify({
+          type: 'match_end',
+          onlineMode: activeRoom.mode,
+          mapId: activeRoom.mapId,
+          nextMapId: activeRoom.nextMapId || activeRoom.mapId,
+          hostId: activeRoom.hostId,
+          totalRounds: activeRoom.totalRounds,
+          durationSec: activeRoom.durationSec,
+          replayLeftSec,
+          readyIds: Array.from(activeRoom.replayReady),
+          readyCount: activeRoom.replayReady.size,
+          totalCount: activeRoom.players.size,
+          standings: buildStandings(activeRoom)
+        }));
+        broadcastReplayUpdate(activeRoom);
+      } else if (
         activeRoom.mode === 'kite_royale' &&
         !activeRoom.roundActive &&
         !activeRoom.roundEnding &&
-        !activeRoom.matchOver &&
         activeRoom.players.size >= 2
       ) {
         startRoyaleRound(activeRoom, 1);
@@ -395,7 +578,33 @@ wss.on('connection', (ws) => {
     const p = activeRoom.players.get(id);
     if (!p) return;
 
+    if (msg.type === 'set_kite') {
+      p.kiteId = String(msg.kiteId || 'jaipur').slice(0, 20);
+      return;
+    }
+
+    if (msg.type === 'update_params') {
+      if (id !== activeRoom.hostId || !activeRoom.matchOver) return;
+      if (activeRoom.mode === 'kite_royale' && typeof msg.totalRounds !== 'undefined') {
+        activeRoom.totalRounds = Math.max(1, Math.min(20, parseInt(msg.totalRounds, 10) || activeRoom.totalRounds));
+      }
+      if (activeRoom.mode === 'festival_fights' && typeof msg.durationSec !== 'undefined') {
+        activeRoom.durationSec = Math.max(30, Math.min(1800, parseInt(msg.durationSec, 10) || activeRoom.durationSec));
+      }
+      broadcastReplayUpdate(activeRoom);
+      return;
+    }
+
+    if (msg.type === 'replay_ready') {
+      if (!activeRoom.matchOver) return;
+      activeRoom.replayReady.add(id);
+      broadcastReplayUpdate(activeRoom);
+      checkReplayStart(activeRoom);
+      return;
+    }
+
     if (msg.type === 'update') {
+      if (activeRoom.matchOver) return;
       p.x = clamp(msg.x, 0, WORLD_W, p.x);
       p.y = clamp(msg.y, 0, WORLD_H, p.y);
       p.vx = clamp(msg.vx, -1200, 1200, 0);
@@ -419,6 +628,7 @@ wss.on('connection', (ws) => {
         p.alive = msg.alive !== false;
       }
     } else if (msg.type === 'vajra' && msg.victimId) {
+      if (activeRoom.matchOver) return;
       const victim = activeRoom.players.get(String(msg.victimId));
       if (!victim || !victim.alive) return;
       const dmg = clamp(msg.damage, 0.15, 0.85, 0.45);
@@ -430,6 +640,7 @@ wss.on('connection', (ws) => {
         damage: dmg
       });
     } else if (msg.type === 'cut' && msg.victimId) {
+      if (activeRoom.matchOver) return;
       const victim = activeRoom.players.get(String(msg.victimId));
       if (!victim || !victim.alive) return;
       const reportedKiller = msg.killerId ? activeRoom.players.get(String(msg.killerId)) : null;
@@ -476,9 +687,10 @@ const pingTimer = setInterval(() => {
   });
 }, 15000);
 
-// Broadcast room wind + player snapshots at 20 Hz
+// Broadcast room wind + timers + player snapshots at 20 Hz
 const tickTimer = setInterval(() => {
   const dt = 0.05;
+  const now = Date.now();
   rooms.forEach((room) => {
     if (room.players.size === 0) return;
 
@@ -491,9 +703,22 @@ const tickTimer = setInterval(() => {
     room.wind.angle += (room.wind.targetAngle - room.wind.angle) * dt * 0.65;
     room.wind.speed += (room.wind.targetSpeed - room.wind.speed) * dt * 0.65;
 
-    if (room.mode === 'kite_royale') {
+    if (room.matchOver) {
+      if (room.replayEndsAt && now >= room.replayEndsAt) {
+        startReplayMatch(room);
+      }
+    } else if (room.mode === 'festival_fights' && room.matchEndsAt) {
+      room.timeLeftSec = Math.max(0, (room.matchEndsAt - now) / 1000);
+      if (room.timeLeftSec <= 0) {
+        endOnlineMatch(room);
+      }
+    } else if (room.mode === 'kite_royale') {
       checkRoyaleRoundEnd(room);
     }
+
+    const replayLeftSec = room.replayEndsAt
+      ? Math.max(0, Math.ceil((room.replayEndsAt - now) / 1000))
+      : 0;
 
     const players = [];
     room.players.forEach((p) => {
@@ -523,11 +748,20 @@ const tickTimer = setInterval(() => {
 
     broadcast(room, {
       type: 'state',
+      mapId: room.mapId,
+      nextMapId: room.nextMapId,
+      hostId: room.hostId,
       onlineMode: room.mode,
       currentRound: room.currentRound,
       totalRounds: room.totalRounds,
+      durationSec: room.durationSec,
+      timeLeftSec: Number((room.timeLeftSec || 0).toFixed(1)),
       roundActive: room.roundActive,
       matchOver: room.matchOver,
+      replayLeftSec,
+      readyCount: room.replayReady.size,
+      totalCount: room.players.size,
+      readyIds: room.matchOver ? Array.from(room.replayReady) : [],
       wind: { angle: Number(room.wind.angle.toFixed(3)), speed: Number(room.wind.speed.toFixed(1)) },
       players
     });

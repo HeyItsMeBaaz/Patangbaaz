@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#16395c" />
 <title>Patangbaaz — Fly. Fight. Win.</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Inter:wght@500;600;700;800&display=swap');
@@ -330,6 +334,198 @@
     border-color: #fbbf24;
     color: #fef08a;
   }
+  .dur-opt-btn {
+    min-width: 34px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.06);
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .dur-opt-btn.selected {
+    background: rgba(56, 189, 248, 0.25);
+    border-color: #38bdf8;
+    color: #e0f2fe;
+  }
+  .round-pill.urgent {
+    background: rgba(220, 38, 38, 0.85) !important;
+    border-color: #fca5a5 !important;
+    color: #fff !important;
+    animation: pulseUrgent 0.9s infinite alternate;
+  }
+  @keyframes pulseUrgent {
+    from { transform: translateX(-50%) scale(1); }
+    to { transform: translateX(-50%) scale(1.06); }
+  }
+  .online-end-card {
+    width: min(94vw, 440px);
+    max-height: 92vh;
+    overflow-y: auto;
+    text-align: center;
+    padding: 18px 18px 16px;
+  }
+  .podium-wrap {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 8px;
+    margin: 12px 0 10px;
+  }
+  .podium-slot {
+    flex: 1;
+    min-width: 0;
+    border-radius: 12px;
+    padding: 8px 6px 10px;
+    background: rgba(255,255,255,0.07);
+    border: 1.5px solid rgba(255,255,255,0.14);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .podium-slot.p1 {
+    background: linear-gradient(180deg, rgba(251,191,36,0.28), rgba(217,119,6,0.16));
+    border-color: rgba(251,191,36,0.75);
+    padding-top: 14px;
+    padding-bottom: 14px;
+    order: 2;
+  }
+  .podium-slot.p2 {
+    background: linear-gradient(180deg, rgba(203,213,225,0.22), rgba(100,116,139,0.14));
+    border-color: rgba(203,213,225,0.55);
+    padding-top: 10px;
+    order: 1;
+  }
+  .podium-slot.p3 {
+    background: linear-gradient(180deg, rgba(217,119,6,0.22), rgba(120,53,15,0.14));
+    border-color: rgba(245,158,11,0.45);
+    padding-top: 8px;
+    order: 3;
+  }
+  .podium-slot.is-me {
+    box-shadow: 0 0 0 2px #38bdf8;
+  }
+  .podium-medal { font-size: 20px; line-height: 1; }
+  .podium-slot.p1 .podium-medal { font-size: 24px; }
+  .podium-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .podium-stat {
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.82);
+  }
+  .podium-extra {
+    margin: 0 0 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+  }
+  .podium-extra-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.88);
+  }
+  .replay-bar-wrap {
+    margin: 8px 0 10px;
+    background: rgba(15,23,42,0.55);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px;
+    padding: 7px 10px;
+  }
+  .replay-bar-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #e2e8f0;
+    margin-bottom: 5px;
+    gap: 6px;
+  }
+  .replay-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    overflow: hidden;
+  }
+  .replay-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #38bdf8, #4ade80);
+    transition: width 0.25s linear;
+  }
+  .replay-kite-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin: 4px 0 10px;
+  }
+  .replay-kite-btn {
+    background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.15);
+    border-radius: 9px;
+    padding: 5px 2px;
+    color: #f8fafc;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 9px;
+    font-weight: 700;
+    transition: all 0.12s;
+  }
+  .replay-kite-btn svg { width: 24px; height: 26px; }
+  .replay-kite-btn.selected {
+    background: rgba(255, 107, 0, 0.24);
+    border-color: #ff8f33;
+    box-shadow: 0 0 0 1px rgba(255, 143, 51, 0.45);
+  }
+  .replay-host-box {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 9px;
+    padding: 7px 10px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .replay-map-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #bae6fd;
+    margin-top: 4px;
+  }
+  .replay-ready-btn.ready {
+    background: linear-gradient(135deg, #16a34a, #22c55e) !important;
+    color: #fff !important;
+  }
   .mode-btn {
     background: rgba(255, 255, 255, 0.06);
     border: 2px solid rgba(255, 255, 255, 0.16);
@@ -426,6 +622,48 @@
   .name-input:focus { border-color: var(--saffron); }
 
   /* KITE SELECTOR */
+  .map-selector-wrap { margin-bottom: 10px; }
+  .map-selector-wrap.hidden-join { display: none; }
+  .map-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+  .map-opt-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 3px 5px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.85);
+    font-family: inherit;
+    font-size: 9.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: center;
+    line-height: 1.15;
+  }
+  .map-opt-btn:hover { background: rgba(255,255,255,0.12); }
+  .map-opt-btn.selected {
+    border-color: #fbbf24;
+    background: rgba(251, 191, 36, 0.18);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35);
+  }
+  .map-swatch {
+    width: 100%;
+    height: 14px;
+    border-radius: 5px;
+    border: 1px solid rgba(255,255,255,0.22);
+  }
+  @media (max-width: 520px) {
+    .map-grid { gap: 4px; }
+    .map-opt-btn { font-size: 8.5px; padding: 5px 2px 4px; }
+  }
   .kite-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -985,9 +1223,12 @@
     }
     .wind-arrow svg { width: 14px; height: 14px; }
     .hud-center-top {
-      top: max(6px, env(safe-area-inset-top));
+      top: calc(max(6px, env(safe-area-inset-top)) + 40px);
+      left: max(8px, env(safe-area-inset-left));
+      transform: none;
+      align-items: flex-start;
       min-width: 0;
-      width: clamp(128px, 38vw, 185px);
+      width: clamp(138px, 46vw, 195px);
       gap: 3px;
     }
     .round-pill {
@@ -1039,7 +1280,7 @@
     }
     .lb-row-ol.lb-head { font-size: 7.5px; }
     .active-effects {
-      top: calc(max(6px, env(safe-area-inset-top)) + 44px);
+      top: calc(max(6px, env(safe-area-inset-top)) + 78px);
       left: max(8px, env(safe-area-inset-left));
       gap: 3px;
     }
@@ -1190,14 +1431,10 @@
         <span>MAANJA</span>
         <div class="maanja-track"><div id="maanjaFill" class="maanja-fill"></div></div>
       </div>
-      <div class="hud-stats-mini">
-        <span>✂ <strong id="cutsVal">0</strong></span>
-        <span>⏱ <strong id="timeVal">0s</strong></span>
-        <span id="bestMini">🏆 <strong id="bestVal">0</strong></span>
-      </div>
     </div>
 
     <div class="hud-top-right">
+      <button id="fsBtn" class="icon-btn" title="Toggle Fullscreen">⛶</button>
       <button id="muteBtn" class="icon-btn" title="Toggle Sound">🔊</button>
     </div>
 
@@ -1272,10 +1509,6 @@
           <span class="t-fight">FIGHT.</span>
           <span class="t-win">WIN.</span>
         </div>
-        <div class="online-badge">
-          <span class="online-dot"></span>
-          <span>ONLINE • v.002 PRO</span>
-        </div>
       </div>
 
       <div class="field-label" style="margin-bottom:5px;">Game Mode</div>
@@ -1313,6 +1546,16 @@
               <button type="button" class="round-opt-btn" data-rounds="10">10</button>
             </div>
           </div>
+          <div id="festivalDurationRow" class="royale-rounds-row show">
+            <label class="field-label" style="font-size:9.5px;margin:0;">Match Time</label>
+            <div class="rounds-pills">
+              <button type="button" class="dur-opt-btn" data-dur="60">1m</button>
+              <button type="button" class="dur-opt-btn" data-dur="120">2m</button>
+              <button type="button" class="dur-opt-btn selected" data-dur="180">3m</button>
+              <button type="button" class="dur-opt-btn" data-dur="300">5m</button>
+              <button type="button" class="dur-opt-btn" data-dur="420">7m</button>
+            </div>
+          </div>
         </div>
         <div id="serverUrlWrap" class="server-url-wrap" style="display:none !important;">
           <input id="serverUrlInput" type="hidden" />
@@ -1338,6 +1581,11 @@
       <div class="input-row">
         <label class="field-label" for="playerName">Easy Login — Flyer Name</label>
         <input id="playerName" class="name-input" type="text" maxlength="16" placeholder="Enter your Patangbaaz name..." value="JaipurKing" />
+      </div>
+
+      <div id="mapSelectorWrap" class="map-selector-wrap">
+        <div class="field-label" style="margin-bottom:5px;">Select Map</div>
+        <div id="mapGrid" class="map-grid"></div>
       </div>
 
       <div class="field-label" style="margin-bottom:6px;">Select Your Kite</div>
@@ -1433,6 +1681,39 @@
       <div style="display:flex;flex-direction:column;gap:10px;">
         <button id="playAgainBtn" class="btn-primary">FLY AGAIN!</button>
         <button id="menuBtn" class="btn-secondary">CHANGE KITE / MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONLINE MATCH END / REPLAY PODIUM OVERLAY -->
+  <div id="onlineEndOverlay" class="overlay hidden">
+    <div class="card online-end-card">
+      <div id="oeEyebrow" style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:#fbbf24;">MATCH OVER</div>
+      <h2 id="oeTitle" style="font-family:'Baloo 2',sans-serif;font-size:1.95rem;color:#ffe0b2;line-height:1.05;margin-top:2px;">FINAL STANDINGS</h2>
+      <div id="oeNextMap" class="replay-map-chip">🗺 Next Map: Random</div>
+
+      <div id="oePodium" class="podium-wrap"></div>
+      <div id="oeExtra" class="podium-extra"></div>
+
+      <div class="replay-bar-wrap">
+        <div class="replay-bar-head">
+          <span id="oeCountdownTxt">Next match in 30s</span>
+          <span id="oeReadyTxt">0 / 0 ready</span>
+        </div>
+        <div class="replay-track"><div id="oeReplayFill" class="replay-fill" style="width:100%;"></div></div>
+      </div>
+
+      <div class="field-label" style="font-size:9.5px;margin:2px 0 2px;text-align:left;">Switch Kite for Next Match</div>
+      <div id="oeKiteRow" class="replay-kite-row"></div>
+
+      <div id="oeHostBox" class="replay-host-box">
+        <span id="oeHostLabel" class="field-label" style="font-size:9.5px;margin:0;">Match Time</span>
+        <div id="oeHostPills" class="rounds-pills"></div>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <button id="oeReplayBtn" type="button" class="btn-primary replay-ready-btn" style="flex:1.5;padding:11px 12px;font-size:14px;">REPLAY</button>
+        <button id="oeLeaveBtn" type="button" class="btn-secondary" style="flex:1;padding:11px 10px;font-size:13px;">LEAVE</button>
       </div>
     </div>
   </div>
@@ -1715,6 +1996,8 @@
   const calloutToast = document.getElementById('calloutToast');
 
   const playerNameInput = document.getElementById('playerName');
+  const mapSelectorWrap = document.getElementById('mapSelectorWrap');
+  const mapGrid = document.getElementById('mapGrid');
   const kiteGrid = document.getElementById('kiteGrid');
   const ksName = document.getElementById('ksName');
   const ksOrigin = document.getElementById('ksOrigin');
@@ -1742,6 +2025,23 @@
   const olSubRoyaleBtn = document.getElementById('olSubRoyaleBtn');
   const royaleRoundsRow = document.getElementById('royaleRoundsRow');
   const roundOptBtns = Array.from(document.querySelectorAll('.round-opt-btn'));
+  const festivalDurationRow = document.getElementById('festivalDurationRow');
+  const durOptBtns = Array.from(document.querySelectorAll('.dur-opt-btn'));
+  const onlineEndOverlay = document.getElementById('onlineEndOverlay');
+  const oeEyebrow = document.getElementById('oeEyebrow');
+  const oeTitle = document.getElementById('oeTitle');
+  const oeNextMap = document.getElementById('oeNextMap');
+  const oePodium = document.getElementById('oePodium');
+  const oeExtra = document.getElementById('oeExtra');
+  const oeCountdownTxt = document.getElementById('oeCountdownTxt');
+  const oeReadyTxt = document.getElementById('oeReadyTxt');
+  const oeReplayFill = document.getElementById('oeReplayFill');
+  const oeKiteRow = document.getElementById('oeKiteRow');
+  const oeHostBox = document.getElementById('oeHostBox');
+  const oeHostLabel = document.getElementById('oeHostLabel');
+  const oeHostPills = document.getElementById('oeHostPills');
+  const oeReplayBtn = document.getElementById('oeReplayBtn');
+  const oeLeaveBtn = document.getElementById('oeLeaveBtn');
   const modeDesc = document.getElementById('modeDesc');
   const roundPill = document.getElementById('roundPill');
   const leaderboardBox = document.getElementById('leaderboard');
@@ -1774,6 +2074,85 @@
   const pauseBtn = document.getElementById('pauseBtn');
   const muteBtn = document.getElementById('muteBtn');
 
+  const MAPS = [
+    {
+      id: 'jaipur', name: 'Jaipur City', short: 'Jaipur',
+      swatch: 'linear-gradient(180deg,#16395c 0%,#e58e3d 62%,#73312e 100%)',
+      sky: [[0,'#16395c'],[0.26,'#36658a'],[0.54,'#a66a4f'],[0.76,'#e58e3d'],[0.92,'#c85a32'],[1,'#3b1d20']],
+      sunX: 0.7, sunY: 0.63, rayColor: 'rgba(255,224,150,0.05)',
+      sunCore: 'rgba(255,248,210,0.98)', sunMid: 'rgba(255,200,105,0.65)', sunOuter: 'rgba(255,130,50,0.18)',
+      cloudTop: '255,232,200', cloudBot: '255,180,100', dust: '255,232,165',
+      streak: 'rgba(255,244,224,0.2)', bird: 'rgba(24,14,18,0.6)'
+    },
+    {
+      id: 'jibhi', name: 'Jibhi', short: 'Jibhi',
+      swatch: 'linear-gradient(180deg,#1c3b57 0%,#9ab3c2 52%,#f4c095 72%,#203d34 100%)',
+      sky: [[0,'#163047'],[0.28,'#355c7d'],[0.54,'#8aa4b8'],[0.74,'#e8b896'],[0.9,'#b87d62'],[1,'#182924']],
+      sunX: 0.64, sunY: 0.6, rayColor: 'rgba(255,236,205,0.055)',
+      sunCore: 'rgba(255,252,235,0.96)', sunMid: 'rgba(255,214,168,0.58)', sunOuter: 'rgba(232,165,120,0.16)',
+      cloudTop: '245,248,255', cloudBot: '235,198,175', dust: '235,246,255',
+      streak: 'rgba(236,248,255,0.22)', bird: 'rgba(20,32,36,0.62)'
+    },
+    {
+      id: 'shola', name: 'Shola Grassland', short: 'Shola',
+      swatch: 'linear-gradient(180deg,#16424f 0%,#6d9f8d 52%,#e9c46a 72%,#2b4a2e 100%)',
+      sky: [[0,'#143b47'],[0.28,'#2e6a73'],[0.54,'#78a391'],[0.75,'#e2be6d'],[0.91,'#b59348'],[1,'#1d331f']],
+      sunX: 0.72, sunY: 0.58, rayColor: 'rgba(255,242,175,0.05)',
+      sunCore: 'rgba(255,251,218,0.96)', sunMid: 'rgba(248,218,125,0.58)', sunOuter: 'rgba(208,184,96,0.15)',
+      cloudTop: '248,248,232', cloudBot: '218,214,158', dust: '245,242,190',
+      streak: 'rgba(245,250,226,0.2)', bird: 'rgba(22,36,24,0.58)'
+    },
+    {
+      id: 'agonda', name: 'Agonda Beach', short: 'Agonda',
+      swatch: 'linear-gradient(180deg,#2c2356 0%,#d96b6b 56%,#f7b267 74%,#1b3a4b 100%)',
+      sky: [[0,'#241d4a'],[0.25,'#57386e'],[0.48,'#b85469'],[0.68,'#ef8f57'],[0.82,'#f7c16c'],[1,'#162c3b']],
+      sunX: 0.52, sunY: 0.68, rayColor: 'rgba(255,214,160,0.055)',
+      sunCore: 'rgba(255,248,215,0.98)', sunMid: 'rgba(255,176,105,0.68)', sunOuter: 'rgba(240,104,88,0.2)',
+      cloudTop: '255,216,196', cloudBot: '242,138,118', dust: '255,222,175',
+      streak: 'rgba(255,236,220,0.2)', bird: 'rgba(30,16,32,0.58)'
+    },
+    {
+      id: 'thar', name: 'Thar Desert', short: 'Thar',
+      swatch: 'linear-gradient(180deg,#1e2a52 0%,#d96b38 56%,#f2a65a 74%,#6b331b 100%)',
+      sky: [[0,'#1b2547'],[0.26,'#4d385c'],[0.52,'#b85b35'],[0.74,'#eb9646'],[0.9,'#c9672e'],[1,'#3d1d11']],
+      sunX: 0.68, sunY: 0.62, rayColor: 'rgba(255,210,130,0.06)',
+      sunCore: 'rgba(255,246,204,0.98)', sunMid: 'rgba(255,186,88,0.68)', sunOuter: 'rgba(235,112,42,0.22)',
+      cloudTop: '255,222,178', cloudBot: '238,142,72', dust: '255,214,142',
+      streak: 'rgba(255,228,185,0.22)', bird: 'rgba(38,16,12,0.55)'
+    }
+  ];
+  let selectedMapId = 'jaipur';
+  let activeMapId = 'jaipur';
+  try {
+    const savedMap = localStorage.getItem('patangbaaz_map');
+    if (savedMap && MAPS.some(m => m.id === savedMap)) {
+      selectedMapId = savedMap;
+      activeMapId = savedMap;
+    }
+  } catch (e) {}
+  function getMapSpec(id) {
+    return MAPS.find(m => m.id === id) || MAPS[0];
+  }
+  function renderMapSelector() {
+    if (!mapGrid) return;
+    mapGrid.innerHTML = '';
+    MAPS.forEach(m => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'map-opt-btn' + (m.id === selectedMapId ? ' selected' : '');
+      btn.title = m.name;
+      btn.innerHTML = `<span class="map-swatch" style="background:${m.swatch};"></span><span>${m.short}</span>`;
+      btn.addEventListener('click', () => {
+        selectedMapId = m.id;
+        activeMapId = m.id;
+        try { localStorage.setItem('patangbaaz_map', m.id); } catch (e) {}
+        renderMapSelector();
+      });
+      mapGrid.appendChild(btn);
+    });
+  }
+  renderMapSelector();
+
   // --- PERSISTENCE ---
   let bestScore = 0;
   try { bestScore = parseInt(localStorage.getItem('patangbaaz_best') || '0', 10) || 0; } catch (e) {}
@@ -1791,7 +2170,7 @@
       try { localStorage.setItem('patangbaaz_best', String(bestScore)); } catch (e) {}
     }
     menuBest.textContent = 'Best: ' + bestScore;
-    bestVal.textContent = String(bestScore);
+    if (bestVal) bestVal.textContent = String(bestScore);
   }
   saveBest(bestScore);
 
@@ -1882,6 +2261,29 @@
   let royaleMatchOver = false;
   let onlineMyPoints = 0;
   let royalePench = 0;
+  let festivalDurationSec = 180;
+  let festivalTimeLeft = 180;
+  let onlineHostId = null;
+  let onlineNextMapId = null;
+  let replayLeftSec = 0;
+  let replayReadyIds = [];
+  let replayReadyCount = 0;
+  let replayTotalCount = 0;
+  let lastStandings = [];
+  let lastReplayKiteHtml = '';
+  let lastHostPillsKey = '';
+
+  function fmtMatchTime(sec) {
+    const t = Math.max(0, Math.ceil(Number(sec) || 0));
+    const m = Math.floor(t / 60);
+    const r = t % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+  function fmtDurLabel(sec) {
+    const s = Math.round(Number(sec) || 180);
+    if (s % 60 === 0) return `${s / 60}m`;
+    return `${s}s`;
+  }
   const remotePlayers = new Map();
   const isHostedHttp = (location.protocol === 'http:' || location.protocol === 'https:');
   let lastEffectsHtml = '';
@@ -2268,8 +2670,7 @@
       leaderboardBox.style.display = 'none';
       spawnLastKiteChallenger(0);
     } else if (gameMode === 'online') {
-      roundPill.textContent = `ONLINE • ${remotePlayers.size + 1} IN ROOM`;
-      roundPill.classList.add('show');
+      roundPill.classList.remove('show', 'urgent');
       leaderboardBox.style.display = '';
       enemies = [];
     } else {
@@ -2322,17 +2723,21 @@
         royaleMatchOver = false;
         onlineMyPoints = 0;
         royalePench = 0;
+        festivalTimeLeft = festivalDurationSec;
+        onlineHostId = null;
+        onlineNextMapId = null;
+        replayReadyIds = [];
+        lastStandings = [];
         ws.send(JSON.stringify({
           type: 'join',
           role: onlineRole,
           room,
           name: pName,
           kiteId: selectedKiteId,
+          mapId: selectedMapId,
           onlineMode: onlineSubMode,
           totalRounds: royaleTotalRounds,
-          pench: onlinePenchTotal,
-          streak: onlinePenchStreak,
-          lost: onlineKitesLost
+          durationSec: festivalDurationSec
         }));
       });
       ws.addEventListener('message', (ev) => {
@@ -2349,11 +2754,20 @@
           closeNet();
           return;
         } else if (msg.type === 'joined') {
+          if (msg.mapId && MAPS.some(m => m.id === msg.mapId)) activeMapId = msg.mapId;
+          if (msg.hostId) onlineHostId = msg.hostId;
+          if (msg.nextMapId) onlineNextMapId = msg.nextMapId;
           if (msg.onlineMode) onlineSubMode = msg.onlineMode;
           if (typeof msg.currentRound === 'number') royaleCurrentRound = msg.currentRound;
           if (typeof msg.totalRounds === 'number') royaleTotalRounds = msg.totalRounds;
+          if (typeof msg.durationSec === 'number') festivalDurationSec = msg.durationSec;
+          if (typeof msg.timeLeftSec === 'number') festivalTimeLeft = msg.timeLeftSec;
+          if (typeof msg.replayLeftSec === 'number') replayLeftSec = msg.replayLeftSec;
           royaleRoundActive = !!msg.roundActive;
           royaleMatchOver = !!msg.matchOver;
+          onlinePenchTotal = 0;
+          onlinePenchStreak = 0;
+          onlineKitesLost = 0;
           onlineStatus.className = 'online-status ok';
           onlineStatus.textContent = `Connected! In room ${room}.`;
           resetMatch();
@@ -2362,12 +2776,15 @@
           menuOverlay.classList.add('hidden');
           pauseOverlay.classList.add('hidden');
           gameOverOverlay.classList.add('hidden');
+          if (onlineEndOverlay) onlineEndOverlay.classList.add('hidden');
           hud.classList.remove('hidden');
           dangerVignette.style.opacity = '0';
-          roundPill.textContent = onlineSubMode === 'kite_royale'
-            ? `KITE ROYALE • ROUND ${royaleCurrentRound} / ${royaleTotalRounds}`
-            : `FESTIVAL FIGHTS • ROOM ${room}`;
-          roundPill.classList.add('show');
+          if (onlineSubMode === 'kite_royale') {
+            roundPill.textContent = `KITE ROYALE • ROUND ${royaleCurrentRound} / ${royaleTotalRounds}`;
+            roundPill.classList.add('show');
+          } else {
+            roundPill.classList.remove('show', 'urgent');
+          }
           leaderboardBox.style.display = '';
           if (player && typeof msg.x === 'number' && typeof msg.y === 'number') {
             player.x = msg.x;
@@ -2375,11 +2792,11 @@
             player.anchorX = msg.x;
             cam.x = Math.max(W * 0.5, Math.min(WORLD_W - W * 0.5, player.x));
           }
-          if (player && msg.alive === false) {
+          if (player && msg.alive === false && !royaleMatchOver) {
             player.alive = false;
             showCallout('SPECTATING • NEXT ROUND SOON', '#fde68a', 2.2);
-          } else {
-            showCallout(onlineSubMode === 'kite_royale' ? `KITE ROYALE • ${room}` : `ROOM ${room}`, '#67e8f9', 1.3);
+          } else if (!royaleMatchOver) {
+            showCallout(onlineSubMode === 'kite_royale' ? `KITE ROYALE • ${room}` : `FESTIVAL • ${fmtDurLabel(festivalDurationSec)}`, '#67e8f9', 1.3);
           }
         } else if (msg.type === 'royale_round_start') {
           royaleCurrentRound = msg.round || 1;
@@ -2422,30 +2839,94 @@
           } else {
             showCallout(`ROUND ${msg.round} DRAW!`, '#cbd5e1', 2.2);
           }
-        } else if (msg.type === 'royale_match_end') {
+        } else if (msg.type === 'match_end' || msg.type === 'royale_match_end') {
           royaleRoundActive = false;
           royaleMatchOver = true;
-          const standings = Array.isArray(msg.standings) ? msg.standings : [];
-          const champ = standings[0];
-          const me = standings.find(s => s.id === netMyId);
-          document.getElementById('goTitle').textContent = champ && champ.id === netMyId ? '👑 ROYALE CHAMPION!' : 'MATCH OVER';
-          document.getElementById('goSubtitle').textContent = champ
-            ? `${champ.name} won Kite Royale (${champ.points} pts, ${champ.pench} peinch) across ${msg.totalRounds || royaleTotalRounds} rounds.`
-            : 'Kite Royale match completed.';
-          document.getElementById('goScore').textContent = me ? String(me.points) : String(onlineMyPoints);
-          document.getElementById('goBest').textContent = champ ? String(champ.points) : '0';
-          document.getElementById('goCuts').textContent = me ? String(me.pench) : String(royalePench);
-          document.getElementById('goCombo').textContent = `${msg.totalRounds || royaleTotalRounds}R`;
-          if (goScoreLbl) goScoreLbl.textContent = 'Your Points';
-          if (goBestLbl) goBestLbl.textContent = 'Winning Pts';
-          if (goCutsLbl) goCutsLbl.textContent = 'Your Peinch';
-          if (goComboLbl) goComboLbl.textContent = 'Rounds';
+          if (msg.onlineMode) onlineSubMode = msg.onlineMode;
+          if (msg.hostId) onlineHostId = msg.hostId;
+          if (msg.nextMapId) onlineNextMapId = msg.nextMapId;
+          if (typeof msg.totalRounds === 'number') royaleTotalRounds = msg.totalRounds;
+          if (typeof msg.durationSec === 'number') festivalDurationSec = msg.durationSec;
+          if (typeof msg.replayLeftSec === 'number') replayLeftSec = msg.replayLeftSec;
+          replayReadyIds = Array.isArray(msg.readyIds) ? msg.readyIds : [];
+          replayReadyCount = typeof msg.readyCount === 'number' ? msg.readyCount : replayReadyIds.length;
+          replayTotalCount = typeof msg.totalCount === 'number' ? msg.totalCount : (enemies.length + 1);
+          lastStandings = Array.isArray(msg.standings) ? msg.standings : [];
           sfx.playShield();
           mode = 'gameover';
           hud.classList.add('hidden');
           pauseOverlay.classList.add('hidden');
+          gameOverOverlay.classList.add('hidden');
           dangerVignette.style.opacity = '0';
-          gameOverOverlay.classList.remove('hidden');
+          roundPill.classList.remove('urgent');
+          renderOnlineEndOverlay();
+          if (onlineEndOverlay) onlineEndOverlay.classList.remove('hidden');
+        } else if (msg.type === 'replay_update') {
+          if (msg.hostId) onlineHostId = msg.hostId;
+          if (msg.nextMapId) onlineNextMapId = msg.nextMapId;
+          if (msg.onlineMode) onlineSubMode = msg.onlineMode;
+          if (typeof msg.totalRounds === 'number') royaleTotalRounds = msg.totalRounds;
+          if (typeof msg.durationSec === 'number') festivalDurationSec = msg.durationSec;
+          if (typeof msg.replayLeftSec === 'number') replayLeftSec = msg.replayLeftSec;
+          replayReadyIds = Array.isArray(msg.readyIds) ? msg.readyIds : [];
+          replayReadyCount = typeof msg.readyCount === 'number' ? msg.readyCount : replayReadyIds.length;
+          replayTotalCount = typeof msg.totalCount === 'number' ? msg.totalCount : (enemies.length + 1);
+          if (royaleMatchOver) renderOnlineEndOverlay();
+        } else if (msg.type === 'match_restart') {
+          if (msg.mapId && MAPS.some(m => m.id === msg.mapId)) activeMapId = msg.mapId;
+          if (msg.hostId) onlineHostId = msg.hostId;
+          if (msg.onlineMode) onlineSubMode = msg.onlineMode;
+          onlineNextMapId = null;
+          royaleCurrentRound = msg.round || 1;
+          royaleTotalRounds = msg.totalRounds || royaleTotalRounds;
+          if (typeof msg.durationSec === 'number') festivalDurationSec = msg.durationSec;
+          if (typeof msg.timeLeftSec === 'number') festivalTimeLeft = msg.timeLeftSec;
+          royaleRoundActive = !!msg.roundActive;
+          royaleMatchOver = false;
+          replayReadyIds = [];
+          replayReadyCount = 0;
+          onlineMyPoints = 0;
+          royalePench = 0;
+          onlinePenchTotal = 0;
+          onlinePenchStreak = 0;
+          onlineKitesLost = 0;
+          cuts = 0;
+          combo = 1;
+          maxCombo = 1;
+          score = 0;
+          cutKites = [];
+          energy = MAX_ENERGY;
+          exhaustedLock = 0;
+          // Refresh local player kite spec if switched in replay lobby
+          const newSpec = KITES.find(k => k.id === selectedKiteId) || KITES[0];
+          if (player) {
+            player.spec = newSpec;
+            const sp = msg.spawns && msg.spawns[netMyId];
+            if (sp) {
+              player.x = sp.x;
+              player.y = sp.y;
+              player.anchorX = sp.x;
+              cam.x = Math.max(W * 0.5, Math.min(WORLD_W - W * 0.5, player.x));
+            }
+            player.vx = 0;
+            player.vy = 0;
+            player.angle = 0;
+            player.peinchHeat = 0;
+            player.pulling = false;
+            player.shieldTimer = 0;
+            player.invisTimer = 0;
+            player.dashTimer = 0;
+            player.speedTimer = 0;
+            player.alive = true;
+          }
+          mode = 'playing';
+          pauseOverlay.classList.add('hidden');
+          gameOverOverlay.classList.add('hidden');
+          if (onlineEndOverlay) onlineEndOverlay.classList.add('hidden');
+          hud.classList.remove('hidden');
+          dangerVignette.style.opacity = '0';
+          roundPill.classList.remove('urgent');
+          showCallout(`NEW MATCH • ${getMapSpec(activeMapId).name.toUpperCase()}`, '#fde047', 2.0);
         } else if (msg.type === 'vajra') {
           if (msg.victimId === netMyId && player && player.alive) {
             sfx.playThunder();
@@ -2477,11 +2958,23 @@
             }
           }
         } else if (msg.type === 'state') {
+          if (msg.mapId && MAPS.some(m => m.id === msg.mapId)) activeMapId = msg.mapId;
+          if (msg.hostId) onlineHostId = msg.hostId;
+          if (msg.nextMapId) onlineNextMapId = msg.nextMapId;
           if (msg.onlineMode) onlineSubMode = msg.onlineMode;
           if (typeof msg.currentRound === 'number') royaleCurrentRound = msg.currentRound;
           if (typeof msg.totalRounds === 'number') royaleTotalRounds = msg.totalRounds;
+          if (typeof msg.durationSec === 'number') festivalDurationSec = msg.durationSec;
+          if (typeof msg.timeLeftSec === 'number') festivalTimeLeft = msg.timeLeftSec;
           if (typeof msg.roundActive === 'boolean') royaleRoundActive = msg.roundActive;
           if (typeof msg.matchOver === 'boolean') royaleMatchOver = msg.matchOver;
+          if (royaleMatchOver) {
+            if (typeof msg.replayLeftSec === 'number') replayLeftSec = msg.replayLeftSec;
+            if (Array.isArray(msg.readyIds)) replayReadyIds = msg.readyIds;
+            if (typeof msg.readyCount === 'number') replayReadyCount = msg.readyCount;
+            if (typeof msg.totalCount === 'number') replayTotalCount = msg.totalCount;
+            updateReplayCountdownUI();
+          }
           if (msg.wind) {
             wind.targetAngle = msg.wind.angle;
             wind.targetSpeed = msg.wind.speed;
@@ -2507,6 +3000,9 @@
               const spec = KITES.find(x => x.id === rp.kiteId) || KITES[0];
               k = makeKite({ id: rp.id, name: rp.name, spec, x: rp.x, y: rp.y, anchorX: rp.anchorX || rp.x });
               remotePlayers.set(rp.id, k);
+            } else if (rp.kiteId && k.spec && k.spec.id !== rp.kiteId) {
+              const nextSpec = KITES.find(x => x.id === rp.kiteId);
+              if (nextSpec) k.spec = nextSpec;
             }
             k.netX = rp.x;
             k.netY = rp.y;
@@ -2588,6 +3084,7 @@
       return;
     }
     closeNet();
+    activeMapId = selectedMapId;
     resetMatch();
     mode = 'playing';
     menuOverlay.classList.add('hidden');
@@ -3795,8 +4292,8 @@
       roundPill.textContent = ch && ch.isBoss ? '👑 FINAL DUEL — MAHARAJA' : `ROUND ${shown} / ${LAST_KITE_ROSTER.length} • ${ch ? ch.name : ''}`;
     }
     scoreVal.textContent = String(Math.floor(score)).padStart(4, '0');
-    cutsVal.textContent = String(cuts);
-    timeVal.textContent = Math.floor(elapsed) + 's';
+    if (cutsVal) cutsVal.textContent = String(cuts);
+    if (timeVal) timeVal.textContent = Math.floor(elapsed) + 's';
     energyFill.style.width = Math.max(0, Math.min(100, (energy / MAX_ENERGY) * 100)) + '%';
     energyFill.classList.toggle('low', energy < 12 || exhaustedLock > 0);
     energyWrap.classList.toggle('exhausted', exhaustedLock > 0);
@@ -3854,6 +4351,7 @@
       leaderboardBox.style.display = '';
       leaderboardBox.classList.add('lb-online');
       if (onlineSubMode === 'kite_royale') {
+        roundPill.classList.remove('urgent');
         const waiting = !royaleRoundActive && !royaleMatchOver && (enemies.length + 1) < 2;
         roundPill.textContent = waiting
           ? `KITE ROYALE • WAITING FOR PLAYERS (${royaleTotalRounds}R)`
@@ -3870,9 +4368,9 @@
         ).join('');
         if (html !== lastLbHtml) { lastLbHtml = html; lbRows.innerHTML = html; }
       } else {
-        roundPill.textContent = `FESTIVAL FIGHTS • ${enemies.length + 1} IN ROOM`;
-        roundPill.classList.add('show');
-        lbTitle.textContent = 'FESTIVAL FIGHTS';
+        const tStr = fmtMatchTime(festivalTimeLeft);
+        roundPill.classList.remove('show', 'urgent');
+        lbTitle.textContent = `FESTIVAL • ${tStr}`;
         const list = [];
         if (player) list.push({ name: player.name, pench: onlinePenchTotal, streak: onlinePenchStreak, lost: onlineKitesLost, you: true });
         enemies.forEach(e => list.push({ name: e.name, pench: e.pench || 0, streak: e.streak || 0, lost: e.lost || 0, you: false }));
@@ -3902,25 +4400,39 @@
   }
 
   // --- ENHANCED JAIPUR FESTIVAL GRAPHICS ---
+  function drawPineTree(x, baseY, h, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, baseY - h);
+    ctx.lineTo(x + h * 0.28, baseY);
+    ctx.lineTo(x - h * 0.28, baseY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x, baseY - h * 0.72);
+    ctx.lineTo(x + h * 0.36, baseY);
+    ctx.lineTo(x - h * 0.36, baseY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   function drawSkyAndJaipurBackdrop() {
-    // Rich golden-hour gradient sky
+    const ms = getMapSpec(activeMapId);
+    const nowSec = performance.now() * 0.001;
+
+    // 1. Gradient sky tailored to the active Indian map
     const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
-    skyGrad.addColorStop(0, '#16395c');
-    skyGrad.addColorStop(0.26, '#36658a');
-    skyGrad.addColorStop(0.54, '#a66a4f');
-    skyGrad.addColorStop(0.76, '#e58e3d');
-    skyGrad.addColorStop(0.92, '#c85a32');
-    skyGrad.addColorStop(1, '#3b1d20');
+    ms.sky.forEach(([stop, col]) => skyGrad.addColorStop(stop, col));
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Sun & volumetric god-rays
-    const sunX = W * 0.7 - (cam.x - WORLD_W / 2) * 0.04;
-    const sunY = H * 0.63;
+    // 2. Sun & volumetric god-rays
+    const sunX = W * ms.sunX - (cam.x - WORLD_W / 2) * 0.04;
+    const sunY = H * ms.sunY;
     ctx.save();
     for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2 + performance.now() * 0.00008;
-      ctx.fillStyle = 'rgba(255, 224, 150, 0.05)';
+      const a = (i / 9) * Math.PI * 2 + nowSec * 0.08;
+      ctx.fillStyle = ms.rayColor;
       ctx.beginPath();
       ctx.moveTo(sunX, sunY);
       ctx.lineTo(sunX + Math.cos(a - 0.1) * 520, sunY + Math.sin(a - 0.1) * 520);
@@ -3929,38 +4441,36 @@
       ctx.fill();
     }
     const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 240);
-    sunGlow.addColorStop(0, 'rgba(255, 248, 210, 0.98)');
-    sunGlow.addColorStop(0.22, 'rgba(255, 200, 105, 0.65)');
-    sunGlow.addColorStop(0.55, 'rgba(255, 130, 50, 0.18)');
+    sunGlow.addColorStop(0, ms.sunCore);
+    sunGlow.addColorStop(0.22, ms.sunMid);
+    sunGlow.addColorStop(0.55, ms.sunOuter);
     sunGlow.addColorStop(1, 'rgba(255, 120, 40, 0)');
     ctx.fillStyle = sunGlow;
     ctx.beginPath(); ctx.arc(sunX, sunY, 240, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
-    // Warm sunlit clouds with golden under-rim
+    // 3. Layered sunlit clouds
     clouds.forEach(c => {
       ctx.save();
-      ctx.fillStyle = `rgba(255, 232, 200, ${c.alpha})`;
+      ctx.fillStyle = `rgba(${ms.cloudTop}, ${c.alpha})`;
       ctx.beginPath();
       ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
       ctx.ellipse(c.x - c.w * 0.25, c.y + 4, c.w * 0.32, c.h * 0.38, 0, 0, Math.PI * 2);
       ctx.ellipse(c.x + c.w * 0.28, c.y + 5, c.w * 0.3, c.h * 0.36, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = `rgba(255, 180, 100, ${c.alpha * 0.55})`;
+      ctx.fillStyle = `rgba(${ms.cloudBot}, ${c.alpha * 0.55})`;
       ctx.beginPath();
       ctx.ellipse(c.x, c.y + c.h * 0.22, c.w * 0.44, c.h * 0.2, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     });
 
-    // Sunlit atmospheric dust motes
+    // 4. Atmospheric dust / mist motes & wind streaks
     dustMotes.forEach(d => {
-      ctx.fillStyle = `rgba(255, 232, 165, ${d.alpha})`;
+      ctx.fillStyle = `rgba(${ms.dust}, ${d.alpha})`;
       ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
     });
-
-    // Wind streaks
-    ctx.strokeStyle = 'rgba(255, 244, 224, 0.2)';
+    ctx.strokeStyle = ms.streak;
     ctx.lineWidth = 1.6;
     const wx = Math.cos(wind.angle);
     const wy = Math.sin(wind.angle) * 0.55;
@@ -3973,7 +4483,7 @@
     });
     ctx.globalAlpha = 1;
 
-    // Distant festival kites
+    // 5. Distant festival kites & flapping birds
     bgKites.forEach(bk => {
       ctx.save();
       ctx.translate(bk.x, bk.y);
@@ -3989,9 +4499,7 @@
       ctx.beginPath(); ctx.moveTo(0, 24); ctx.lineTo(-8, 120); ctx.stroke();
       ctx.restore();
     });
-
-    // Flapping birds
-    ctx.strokeStyle = 'rgba(24, 14, 18, 0.6)';
+    ctx.strokeStyle = ms.bird;
     ctx.lineWidth = 1.9;
     birds.forEach(b => {
       const flap = Math.sin(b.phase) * 4.2 * b.scale;
@@ -4002,8 +4510,210 @@
       ctx.stroke();
     });
 
-    // Nahargarh-style Aravalli hills & distant fort ramparts
     const p1 = -(cam.x - WORLD_W / 2) * 0.08;
+    const p2 = -(cam.x - WORLD_W / 2) * 0.24;
+
+    if (activeMapId === 'jibhi') {
+      // --- JIBHI (Himachal Pradesh pine valley & snow peaks) ---
+      ctx.fillStyle = 'rgba(72, 102, 126, 0.8)';
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = -80; x <= W + 120; x += 90) {
+        const peak = Math.abs(Math.sin((x - p1 * 0.6) * 0.0042)) * 120 + Math.cos((x - p1) * 0.011) * 26;
+        ctx.lineTo(x, H - 185 - peak);
+      }
+      ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(244, 248, 255, 0.55)';
+      ctx.beginPath(); ctx.moveTo(0, H - 235);
+      for (let x = -80; x <= W + 120; x += 90) {
+        const peak = Math.abs(Math.sin((x - p1 * 0.6) * 0.0042)) * 120 + Math.cos((x - p1) * 0.011) * 26;
+        ctx.lineTo(x, H - 185 - peak);
+      }
+      for (let x = W + 120; x >= -80; x -= 90) {
+        const peak = Math.abs(Math.sin((x - p1 * 0.6) * 0.0042)) * 120 + Math.cos((x - p1) * 0.011) * 26;
+        ctx.lineTo(x, H - 150 - peak * 0.78);
+      }
+      ctx.closePath(); ctx.fill();
+      const mist = ctx.createLinearGradient(0, H - 220, 0, H - 90);
+      mist.addColorStop(0, 'rgba(232, 240, 246, 0)');
+      mist.addColorStop(0.5, 'rgba(232, 240, 246, 0.24)');
+      mist.addColorStop(1, 'rgba(232, 240, 246, 0)');
+      ctx.fillStyle = mist; ctx.fillRect(0, H - 220, W, 130);
+      ctx.fillStyle = '#25443a';
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = -80; x <= W + 100; x += 70) {
+        const h = Math.sin((x - p1 * 1.4) * 0.0065) * 28 + Math.cos((x - p1) * 0.015) * 14;
+        ctx.lineTo(x, H - 145 + h);
+      }
+      ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      let px = ((p2 % 460) + 460) % 460 - 460;
+      while (px < W + 260) {
+        drawPineTree(px + 20, H - 30, 128, '#142620');
+        drawPineTree(px + 64, H - 24, 152, '#0f1f1a');
+        drawPineTree(px + 108, H - 28, 114, '#172e26');
+        drawPineTree(px + 280, H - 22, 138, '#12231e');
+        drawPineTree(px + 332, H - 26, 162, '#0e1d18');
+        drawPineTree(px + 392, H - 24, 122, '#162b24');
+        const cx = px + 165, cy = H - 72;
+        ctx.fillStyle = '#2b1e16'; ctx.fillRect(cx, cy, 86, 86);
+        ctx.fillStyle = '#1b1412';
+        ctx.beginPath(); ctx.moveTo(cx - 10, cy + 4); ctx.lineTo(cx + 43, cy - 34); ctx.lineTo(cx + 96, cy + 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255, 206, 120, 0.72)';
+        ctx.fillRect(cx + 16, cy + 20, 18, 16);
+        ctx.fillRect(cx + 52, cy + 20, 18, 16);
+        px += 460;
+      }
+      ctx.fillStyle = '#0d1a16'; ctx.fillRect(0, H - 34, W, 38);
+      return;
+    }
+
+    if (activeMapId === 'shola') {
+      // --- SHOLA GRASSLAND (Western Ghats rolling velvet hills & shola pockets) ---
+      const drawHill = (baseY, amp, freq, shift, color) => {
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.moveTo(0, H);
+        for (let x = -80; x <= W + 100; x += 60) {
+          const y = baseY + Math.sin((x - shift) * freq) * amp + Math.cos((x - shift) * freq * 1.9) * (amp * 0.35);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      };
+      drawHill(H - 220, 38, 0.0042, p1 * 0.8, 'rgba(62, 108, 92, 0.72)');
+      const smist = ctx.createLinearGradient(0, H - 225, 0, H - 125);
+      smist.addColorStop(0, 'rgba(232, 240, 218, 0)');
+      smist.addColorStop(0.55, 'rgba(232, 240, 218, 0.22)');
+      smist.addColorStop(1, 'rgba(232, 240, 218, 0)');
+      ctx.fillStyle = smist; ctx.fillRect(0, H - 225, W, 100);
+      drawHill(H - 165, 34, 0.0052, p1 * 1.4, '#3a6642');
+      let sx = ((p1 * 1.4 % 380) + 380) % 380 - 380;
+      while (sx < W + 260) {
+        ctx.fillStyle = '#1f3e27';
+        ctx.beginPath();
+        ctx.arc(sx + 60, H - 118, 34, Math.PI, 0);
+        ctx.arc(sx + 92, H - 116, 40, Math.PI, 0);
+        ctx.arc(sx + 128, H - 118, 30, Math.PI, 0);
+        ctx.fill();
+        sx += 380;
+      }
+      drawHill(H - 102, 24, 0.0068, p2, '#244228');
+      drawHill(H - 54, 16, 0.0085, p2 * 1.25, '#172c1a');
+      ctx.strokeStyle = 'rgba(182, 204, 118, 0.45)';
+      ctx.lineWidth = 1.6;
+      const sway = Math.sin(nowSec * 1.9 + wind.angle) * 6;
+      for (let gx = ((p2 * 1.3 % 34) + 34) % 34 - 34; gx < W + 40; gx += 34) {
+        const gh = 22 + ((Math.abs(Math.round(gx)) * 13) % 18);
+        ctx.beginPath();
+        ctx.moveTo(gx, H - 8);
+        ctx.quadraticCurveTo(gx + sway * 0.5, H - 8 - gh * 0.55, gx + sway, H - 8 - gh);
+        ctx.stroke();
+      }
+      return;
+    }
+
+    if (activeMapId === 'agonda') {
+      // --- AGONDA BEACH (South Goa tropical sunset cove) ---
+      const seaY = H - 155;
+      ctx.fillStyle = 'rgba(42, 28, 48, 0.72)';
+      ctx.beginPath();
+      ctx.moveTo(0, seaY + 2);
+      ctx.lineTo(0, seaY - 58);
+      ctx.quadraticCurveTo(W * 0.14, seaY - 82, W * 0.28, seaY - 12);
+      ctx.lineTo(W * 0.34, seaY + 2);
+      ctx.closePath(); ctx.fill();
+      const seaGrad = ctx.createLinearGradient(0, seaY, 0, H);
+      seaGrad.addColorStop(0, '#c86a5c');
+      seaGrad.addColorStop(0.28, '#4e4266');
+      seaGrad.addColorStop(0.68, '#1e3547');
+      seaGrad.addColorStop(1, '#13212c');
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, seaY, W, H - seaY);
+      for (let i = 0; i < 16; i++) {
+        const ry = seaY + 6 + i * 7.5;
+        const rw = 28 + i * 11 + Math.sin(nowSec * 2.2 + i) * 14;
+        ctx.fillStyle = `rgba(255, 220, 145, ${0.42 - i * 0.022})`;
+        ctx.fillRect(sunX - rw * 0.5, ry, rw, 3);
+      }
+      ctx.fillStyle = 'rgba(255, 244, 232, 0.35)';
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W + 60; x += 60) {
+        const wy2 = H - 62 + Math.sin(x * 0.012 + nowSec * 1.4) * 5;
+        ctx.lineTo(x, wy2);
+      }
+      ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#2d1c1e';
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W + 60; x += 60) {
+        const wy2 = H - 54 + Math.sin(x * 0.012 + nowSec * 1.4) * 4;
+        ctx.lineTo(x, wy2);
+      }
+      ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      const drawPalm = (px, lean, h) => {
+        const topX = px + lean + Math.sin(nowSec * 1.1 + px * 0.01) * 5;
+        const topY = H - 46 - h;
+        ctx.strokeStyle = '#180f14'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(px, H - 30); ctx.quadraticCurveTo(px + lean * 0.35, H - 46 - h * 0.55, topX, topY); ctx.stroke();
+        ctx.lineWidth = 4;
+        for (let i = -3; i <= 3; i++) {
+          if (i === 0) continue;
+          const ang = -Math.PI * 0.5 + i * 0.48 + Math.sin(nowSec * 1.5 + i) * 0.05;
+          ctx.beginPath();
+          ctx.moveTo(topX, topY);
+          ctx.quadraticCurveTo(topX + Math.cos(ang) * 34, topY + Math.sin(ang) * 20 - 8, topX + Math.cos(ang) * 58, topY + Math.sin(ang) * 22 + 22);
+          ctx.stroke();
+        }
+      };
+      drawPalm(54, 42, 168);
+      drawPalm(132, 26, 128);
+      drawPalm(W - 64, -44, 174);
+      drawPalm(W - 146, -24, 122);
+      return;
+    }
+
+    if (activeMapId === 'thar') {
+      // --- THAR DESERT (Jaisalmer golden dunes, fort silhouette & camels) ---
+      const drawDune = (baseY, amp, freq, shift, color) => {
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.moveTo(0, H);
+        for (let x = -80; x <= W + 100; x += 50) {
+          const y = baseY + Math.sin((x - shift) * freq) * amp + Math.sin((x - shift) * freq * 2.1 + 1.2) * (amp * 0.25);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      };
+      drawDune(H - 188, 28, 0.0044, p1 * 0.7, '#9c4e2a');
+      const fx = W * 0.34 - (cam.x - WORLD_W / 2) * 0.1;
+      const fy = H - 182;
+      ctx.fillStyle = '#6e341e';
+      ctx.fillRect(fx - 88, fy - 42, 176, 56);
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath(); ctx.arc(fx + i * 24, fy - 42, 9, Math.PI, 0); ctx.fill();
+      }
+      ctx.fillStyle = '#5a2816';
+      ctx.fillRect(fx - 12, fy - 62, 24, 22);
+      drawDune(H - 132, 34, 0.0052, p1 * 1.4, '#7a381d');
+      ctx.strokeStyle = 'rgba(255, 200, 118, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = -80; x <= W + 100; x += 50) {
+        const y = (H - 132) + Math.sin((x - p1 * 1.4) * 0.0052) * 34 + Math.sin((x - p1 * 1.4) * 0.0052 * 2.1 + 1.2) * 8.5;
+        if (x === -80) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      drawDune(H - 72, 22, 0.0062, p2, '#2d150e');
+      const cx0 = ((nowSec * 12 + p1 * 0.5) % (W + 160)) - 80;
+      ctx.fillStyle = '#1b0d09';
+      for (let c = 0; c < 3; c++) {
+        const cx = cx0 - c * 28;
+        const cy = (H - 132) + Math.sin((cx - p1 * 1.4) * 0.0052) * 34 - 10;
+        ctx.fillRect(cx - 8, cy - 6, 14, 7);
+        ctx.beginPath(); ctx.arc(cx - 1, cy - 8, 4.5, Math.PI, 0); ctx.fill();
+        ctx.fillRect(cx + 5, cy - 15, 3, 12);
+        ctx.fillRect(cx - 7, cy + 1, 2, 7);
+        ctx.fillRect(cx + 3, cy + 1, 2, 7);
+      }
+      return;
+    }
+
+    // --- JAIPUR CITY (default iconic rooftop festival) ---
     ctx.fillStyle = 'rgba(88, 44, 38, 0.68)';
     ctx.beginPath();
     ctx.moveTo(0, H);
@@ -4015,15 +4725,12 @@
     ctx.closePath();
     ctx.fill();
 
-    // Hawa Mahal Inspired Palace Silhouette (terracotta pink sandstone)
     const palX = W * 0.5 - (cam.x - WORLD_W / 2) * 0.14;
     const palY = H - 118;
     ctx.fillStyle = '#73312e';
     ctx.fillRect(palX - 130, palY - 76, 260, 98);
-    // Top ornate parapet
     ctx.fillStyle = '#8a3e38';
     ctx.fillRect(palX - 134, palY - 82, 268, 8);
-    // Tiered jharokha domes
     for (let i = -4; i <= 4; i++) {
       const dx = palX + i * 28;
       const dh = (4 - Math.abs(i)) * 11 + 16;
@@ -4034,7 +4741,6 @@
       ctx.closePath();
       ctx.fill();
     }
-    // Glowing jharokha lattice windows
     ctx.fillStyle = 'rgba(255, 206, 128, 0.48)';
     for (let r = 0; r < 3; r++) {
       for (let c = -6; c <= 6; c++) {
@@ -4042,21 +4748,19 @@
       }
     }
 
-    // Foreground Jaipur Rooftops + festive bunting + tiny flyer silhouettes
-    const p2 = -(cam.x - WORLD_W / 2) * 0.28;
+    const p2r = -(cam.x - WORLD_W / 2) * 0.28;
     const blocks = [
       { w: 124, h: 112, hasFlyer: true }, { w: 96, h: 86, hasFlyer: false },
       { w: 142, h: 126, hasFlyer: true }, { w: 84, h: 74, hasFlyer: false },
       { w: 116, h: 102, hasFlyer: false }, { w: 132, h: 95, hasFlyer: true },
       { w: 98, h: 120, hasFlyer: false }, { w: 128, h: 88, hasFlyer: true }
     ];
-    let rx = ((p2 % 920) + 920) % 920 - 920;
+    let rx = ((p2r % 920) + 920) % 920 - 920;
     let prevTop = null;
     while (rx < W + 220) {
       for (const b of blocks) {
         const bx = rx;
         const by = H - b.h;
-        // Festive bunting between adjacent roofs
         if (prevTop && Math.abs(bx - prevTop.x) < 120) {
           ctx.strokeStyle = 'rgba(255, 196, 90, 0.38)';
           ctx.lineWidth = 1.2;
@@ -4069,12 +4773,10 @@
         ctx.fillRect(bx, by, b.w - 6, b.h + 24);
         ctx.fillStyle = '#4a292b';
         ctx.fillRect(bx - 2, by, b.w - 2, 7);
-        // Tiny railing posts
         ctx.fillStyle = '#3c2126';
         for (let px = bx + 6; px < bx + b.w - 14; px += 14) {
           ctx.fillRect(px, by - 7, 3, 7);
         }
-        // Tiny rooftop kite flyer silhouette
         if (b.hasFlyer) {
           const fx = bx + b.w * 0.5;
           ctx.fillStyle = '#140b10';
@@ -4083,7 +4785,6 @@
           ctx.strokeStyle = '#140b10'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(fx, by - 12); ctx.lineTo(fx + 8, by - 22); ctx.stroke();
         }
-        // Warm illuminated house windows
         ctx.fillStyle = 'rgba(255, 190, 95, 0.42)';
         if (b.h > 84) {
           ctx.fillRect(bx + 18, by + 24, 12, 16);
@@ -4544,6 +5245,7 @@
     modeLastKiteBtn.classList.toggle('selected', m === 'lastkite');
     modeOnlineBtn.classList.toggle('selected', m === 'online');
     onlineConfig.classList.toggle('show', m === 'online');
+    syncMapSelectorVisibility();
     syncPlayButton();
     if (m === 'festival') {
       modeDesc.textContent = 'Compete in a lively Jaipur rooftop festival with dynamic 1v1 duels.';
@@ -4557,6 +5259,11 @@
   modeLastKiteBtn.addEventListener('click', () => setGameMode('lastkite'));
   modeOnlineBtn.addEventListener('click', () => setGameMode('online'));
 
+  function syncMapSelectorVisibility() {
+    if (!mapSelectorWrap) return;
+    const hide = (gameMode === 'online' && onlineRole === 'join');
+    mapSelectorWrap.classList.toggle('hidden-join', hide);
+  }
   function setOnlineRole(r, preserveStatus = false) {
     onlineRole = r;
     olRoleHostBtn.classList.toggle('selected', r === 'host');
@@ -4565,6 +5272,7 @@
     if (hostNameWrap) hostNameWrap.classList.toggle('hidden-join', r !== 'host');
     if (copyInviteBtn) copyInviteBtn.style.display = r === 'host' ? '' : 'none';
     if (onlineRoomsWrap) onlineRoomsWrap.classList.toggle('show', r === 'join');
+    syncMapSelectorVisibility();
     syncPlayButton();
     if (gameMode === 'online' && !preserveStatus) {
       onlineStatus.className = 'online-status';
@@ -4611,8 +5319,9 @@
       }
       onlineRoomsList.innerHTML = rooms.map(r => {
         const isR = r.mode === 'kite_royale';
-        const modeTxt = isR ? `👑 Royale R${r.currentRound}/${r.totalRounds}` : 'Festival Fights';
-        return `<button type="button" class="server-list-item ${isR ? 'royale' : ''}" data-code="${escHtml(r.code)}"><span>${escHtml(r.code)}</span><span class="server-list-meta">${modeTxt} • ${r.players} flying →</span></button>`;
+        const modeTxt = isR ? `👑 Royale R${r.currentRound}/${r.totalRounds}` : `Festival ${fmtMatchTime(r.timeLeftSec)}`;
+        const mapName = getMapSpec(r.mapId).short;
+        return `<button type="button" class="server-list-item ${isR ? 'royale' : ''}" data-code="${escHtml(r.code)}"><span>${escHtml(r.code)}</span><span class="server-list-meta">${escHtml(mapName)} • ${modeTxt} • ${r.players} →</span></button>`;
       }).join('');
       onlineRoomsList.querySelectorAll('.server-list-item').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -4671,10 +5380,11 @@
     olSubFestivalBtn.classList.toggle('selected', sm === 'festival_fights');
     olSubRoyaleBtn.classList.toggle('selected', sm === 'kite_royale');
     royaleRoundsRow.classList.toggle('show', sm === 'kite_royale');
+    if (festivalDurationRow) festivalDurationRow.classList.toggle('show', sm === 'festival_fights');
     if (gameMode === 'online') {
       modeDesc.textContent = sm === 'kite_royale'
         ? `Kite Royale: ${royaleTotalRounds} elimination rounds. Last kite flying each round earns 1 point!`
-        : 'Festival Fights: drop-in online rooftop duels ranked by Peinch, Streak & Kites Lost.';
+        : `Festival Fights: ${fmtDurLabel(festivalDurationSec)} timed rooftop duels with 1st/2nd/3rd podium!`;
     }
   }
   olSubFestivalBtn.addEventListener('click', () => setOnlineSubMode('festival_fights'));
@@ -4686,6 +5396,152 @@
       setOnlineSubMode(onlineSubMode);
     });
   });
+  durOptBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      festivalDurationSec = parseInt(btn.dataset.dur, 10) || 180;
+      durOptBtns.forEach(b => b.classList.toggle('selected', b === btn));
+      setOnlineSubMode(onlineSubMode);
+    });
+  });
+
+  function updateReplayCountdownUI() {
+    if (!oeCountdownTxt || !oeReadyTxt || !oeReplayFill) return;
+    oeCountdownTxt.textContent = `Next match in ${Math.max(0, replayLeftSec)}s`;
+    oeReadyTxt.textContent = `${replayReadyCount} / ${Math.max(1, replayTotalCount)} ready`;
+    const pct = Math.max(0, Math.min(100, (replayLeftSec / 30) * 100));
+    oeReplayFill.style.width = `${pct.toFixed(1)}%`;
+    const amReady = replayReadyIds.includes(netMyId);
+    if (oeReplayBtn) {
+      oeReplayBtn.classList.toggle('ready', amReady);
+      oeReplayBtn.textContent = amReady ? 'READY ✓ (WAITING)' : 'REPLAY';
+      oeReplayBtn.disabled = amReady;
+    }
+  }
+
+  function renderOnlineEndOverlay() {
+    if (!onlineEndOverlay) return;
+    const isRoyale = onlineSubMode === 'kite_royale';
+    if (oeEyebrow) oeEyebrow.textContent = isRoyale ? 'KITE ROYALE OVER' : 'TIME UP • FESTIVAL FIGHTS';
+    const champ = lastStandings[0];
+    if (oeTitle) {
+      oeTitle.textContent = champ && champ.id === netMyId
+        ? '👑 1ST PLACE!'
+        : (champ ? `${champ.name} WINS` : 'MATCH OVER');
+    }
+    if (oeNextMap) {
+      const mName = onlineNextMapId ? getMapSpec(onlineNextMapId).name : 'Random';
+      oeNextMap.textContent = `🗺 Next Map: Random (${mName})`;
+    }
+
+    // 1st, 2nd, 3rd Podium
+    const medals = ['🥇', '🥈', '🥉'];
+    const pClasses = ['p1', 'p2', 'p3'];
+    const top3 = lastStandings.slice(0, 3);
+    if (oePodium) {
+      oePodium.innerHTML = [0, 1, 2].map(idx => {
+        const entry = top3[idx];
+        if (!entry) {
+          return `<div class="podium-slot ${pClasses[idx]}" style="opacity:0.32;"><div class="podium-medal">${medals[idx]}</div><div class="podium-name">—</div><div class="podium-stat">${idx + 1}${idx === 0 ? 'st' : (idx === 1 ? 'nd' : 'rd')}</div></div>`;
+        }
+        const statTxt = isRoyale
+          ? `${entry.points} PTS • ${entry.pench} P`
+          : `${entry.pench} P • ${entry.streak} S • ${entry.lost} L`;
+        const isMe = entry.id === netMyId;
+        return `<div class="podium-slot ${pClasses[idx]} ${isMe ? 'is-me' : ''}"><div class="podium-medal">${medals[idx]}</div><div class="podium-name">${escHtml(entry.name)}${isMe ? ' (You)' : ''}</div><div class="podium-stat">${statTxt}</div></div>`;
+      }).join('');
+    }
+    if (oeExtra) {
+      const rest = lastStandings.slice(3, 8);
+      oeExtra.innerHTML = rest.map((r, i) => {
+        const statTxt = isRoyale
+          ? `${r.points} PTS • ${r.pench} P`
+          : `${r.pench} P • ${r.streak} S • ${r.lost} L`;
+        return `<div class="podium-extra-row"><span>${i + 4}. ${escHtml(r.name)}${r.id === netMyId ? ' (You)' : ''}</span><span>${statTxt}</span></div>`;
+      }).join('');
+    }
+
+    // Kite switcher for next match
+    if (oeKiteRow) {
+      const kiteHtml = KITES.map(k => {
+        const sel = k.id === selectedKiteId ? ' selected' : '';
+        return `<button type="button" class="replay-kite-btn${sel}" data-kite="${k.id}">${kiteSvg(k)}<span>${k.name.split(' ')[0]}</span></button>`;
+      }).join('');
+      if (kiteHtml !== lastReplayKiteHtml) {
+        lastReplayKiteHtml = kiteHtml;
+        oeKiteRow.innerHTML = kiteHtml;
+        oeKiteRow.querySelectorAll('.replay-kite-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const kid = btn.dataset.kite;
+            selectedKiteId = kid;
+            try { localStorage.setItem('patangbaaz_kite', kid); } catch (e) {}
+            renderKiteSelector();
+            if (netWs && netWs.readyState === 1) {
+              netWs.send(JSON.stringify({ type: 'set_kite', kiteId: kid }));
+            }
+            renderOnlineEndOverlay();
+          });
+        });
+      }
+    }
+
+    // Host parameter tweaking
+    const isHost = !!(netMyId && onlineHostId && netMyId === onlineHostId);
+    const pillsKey = `${isHost}|${isRoyale}|${royaleTotalRounds}|${festivalDurationSec}`;
+    if (oeHostBox && oeHostLabel && oeHostPills && pillsKey !== lastHostPillsKey) {
+      lastHostPillsKey = pillsKey;
+      oeHostLabel.textContent = isHost
+        ? (isRoyale ? 'Host • Rounds' : 'Host • Match Time')
+        : (isRoyale ? `Rounds: ${royaleTotalRounds}` : `Match Time: ${fmtDurLabel(festivalDurationSec)}`);
+      if (isHost) {
+        if (isRoyale) {
+          oeHostPills.innerHTML = [3, 5, 7, 10].map(n =>
+            `<button type="button" class="round-opt-btn${n === royaleTotalRounds ? ' selected' : ''}" data-hrounds="${n}">${n}</button>`
+          ).join('');
+          oeHostPills.querySelectorAll('[data-hrounds]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              royaleTotalRounds = parseInt(btn.dataset.hrounds, 10) || 5;
+              if (netWs && netWs.readyState === 1) {
+                netWs.send(JSON.stringify({ type: 'update_params', totalRounds: royaleTotalRounds }));
+              }
+              lastHostPillsKey = '';
+              renderOnlineEndOverlay();
+            });
+          });
+        } else {
+          oeHostPills.innerHTML = [60, 120, 180, 300, 420].map(sec =>
+            `<button type="button" class="dur-opt-btn${sec === festivalDurationSec ? ' selected' : ''}" data-hdur="${sec}">${fmtDurLabel(sec)}</button>`
+          ).join('');
+          oeHostPills.querySelectorAll('[data-hdur]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              festivalDurationSec = parseInt(btn.dataset.hdur, 10) || 180;
+              if (netWs && netWs.readyState === 1) {
+                netWs.send(JSON.stringify({ type: 'update_params', durationSec: festivalDurationSec }));
+              }
+              lastHostPillsKey = '';
+              renderOnlineEndOverlay();
+            });
+          });
+        }
+      } else {
+        oeHostPills.innerHTML = `<span style="font-size:10.5px;color:rgba(255,255,255,0.62);">Host can adjust</span>`;
+      }
+    }
+
+    updateReplayCountdownUI();
+  }
+
+  if (oeReplayBtn) {
+    oeReplayBtn.addEventListener('click', () => {
+      if (netWs && netWs.readyState === 1) {
+        netWs.send(JSON.stringify({ type: 'replay_ready' }));
+        if (!replayReadyIds.includes(netMyId)) replayReadyIds.push(netMyId);
+        updateReplayCountdownUI();
+      }
+    });
+  }
+  if (oeLeaveBtn) {
+    oeLeaveBtn.addEventListener('click', goHome);
+  }
 
   document.getElementById('playBtn').addEventListener('click', startGame);
   document.getElementById('playAgainBtn').addEventListener('click', startGame);
@@ -4697,6 +5553,8 @@
     hud.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
     gameOverOverlay.classList.add('hidden');
+    if (onlineEndOverlay) onlineEndOverlay.classList.add('hidden');
+    roundPill.classList.remove('urgent');
     dangerVignette.style.opacity = '0';
     menuOverlay.classList.remove('hidden');
   }
@@ -4731,6 +5589,64 @@
     sfx.setMuted(!sfx.muted);
     muteBtn.textContent = sfx.muted ? '🔇' : '🔊';
   });
+
+  // --- AUTO FULLSCREEN ---
+  const fsBtn = document.getElementById('fsBtn');
+  let userExitedFs = false;
+  function isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+  }
+  function enterFullscreen() {
+    if (isFullscreen()) return;
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (!req) return;
+    try {
+      const p = req.call(el, { navigationUI: 'hide' });
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (e) {
+      try { req.call(el); } catch (_) {}
+    }
+  }
+  function exitFullscreen() {
+    const ex = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (!ex) return;
+    try {
+      const p = ex.call(document);
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (e) {}
+  }
+  function syncFsBtn() {
+    if (!fsBtn) return;
+    fsBtn.textContent = isFullscreen() ? '🡼' : '⛶';
+    fsBtn.title = isFullscreen() ? 'Exit Fullscreen' : 'Enter Fullscreen';
+    if (typeof resize === 'function') resize();
+  }
+  if (fsBtn) {
+    fsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isFullscreen()) {
+        userExitedFs = true;
+        exitFullscreen();
+      } else {
+        userExitedFs = false;
+        enterFullscreen();
+      }
+    });
+  }
+  document.addEventListener('fullscreenchange', syncFsBtn);
+  document.addEventListener('webkitfullscreenchange', syncFsBtn);
+
+  // Try immediately on load (works in standalone WebViews / kiosks)
+  enterFullscreen();
+  // Browsers require a user gesture for fullscreen — enter automatically on first tap/click
+  const autoFsOnGesture = (e) => {
+    if (userExitedFs || isFullscreen()) return;
+    if (e && e.target && fsBtn && (e.target === fsBtn || fsBtn.contains(e.target))) return;
+    enterFullscreen();
+  };
+  document.addEventListener('pointerdown', autoFsOnGesture, { passive: true });
+  document.addEventListener('click', autoFsOnGesture, { passive: true });
 
   const bindAbilityBtn = (btn, type) => {
     btn.addEventListener('pointerdown', (e) => {
