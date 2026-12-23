@@ -899,6 +899,80 @@
   }
   .btn-secondary:hover { background: rgba(255,255,255,0.16); }
 
+  .credits-fab {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 40;
+    padding: 8px 15px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 224, 178, 0.38);
+    background: rgba(15, 23, 42, 0.72);
+    color: #ffe0b2;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+    transition: transform 0.14s, background 0.14s, border-color 0.14s;
+  }
+  .credits-fab:hover {
+    background: rgba(255, 107, 0, 0.25);
+    border-color: #ff944d;
+    transform: translateY(-1px);
+  }
+  @media (max-width: 720px), (hover: none) and (pointer: coarse) {
+    .credits-fab {
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: max(12px, env(safe-area-inset-bottom));
+      padding: 7px 18px;
+      font-size: 11.5px;
+    }
+    .credits-fab:hover { transform: translateX(-50%) translateY(-1px); }
+  }
+  .credits-card {
+    width: min(92vw, 390px);
+    text-align: center;
+    padding: 22px 20px 18px;
+  }
+  .credits-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 14px 0 16px;
+    text-align: left;
+  }
+  .credits-item {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 11px;
+    padding: 9px 12px;
+  }
+  .credits-item strong {
+    display: block;
+    font-size: 13.5px;
+    color: #ffe0b2;
+    font-weight: 800;
+  }
+  .credits-item span {
+    display: block;
+    font-size: 11.5px;
+    color: rgba(226, 232, 240, 0.82);
+    margin-top: 2px;
+  }
+  .credits-thanks {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #fde047;
+    background: rgba(251, 191, 36, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.42);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-bottom: 14px;
+  }
   .menu-footer-row {
     display: flex;
     justify-content: space-between;
@@ -1796,6 +1870,39 @@
         <span id="menuBest">Best: 0</span>
       </div>
     </div>
+    <button id="creditsBtn" type="button" class="credits-fab">CREDITS</button>
+  </div>
+
+  <!-- CREDITS OVERLAY -->
+  <div id="creditsOverlay" class="overlay hidden">
+    <div class="card credits-card">
+      <div style="font-size:10.5px;font-weight:800;letter-spacing:0.16em;color:#ff944d;">PATANGBAAZ</div>
+      <h2 style="font-family:'Baloo 2',sans-serif;font-size:1.95rem;color:#ffe0b2;line-height:1.05;margin-top:2px;">CREDITS</h2>
+      <div class="credits-list">
+        <div class="credits-item">
+          <strong>D1V (basically_artist)</strong>
+          <span>Idea, art style and initiation</span>
+        </div>
+        <div class="credits-item">
+          <strong>BHV S.</strong>
+          <span>Direction and management</span>
+        </div>
+        <div class="credits-item">
+          <strong>Gemini Helium</strong>
+          <span>Coding</span>
+        </div>
+        <div class="credits-item">
+          <strong>DRL</strong>
+          <span>Playtesting</span>
+        </div>
+        <div class="credits-item">
+          <strong>VIN</strong>
+          <span>Morale support</span>
+        </div>
+      </div>
+      <div class="credits-thanks">Special thanks to Rohit Sir</div>
+      <button id="creditsCloseBtn" type="button" class="btn-primary" style="width:100%;padding:10px 14px;">CLOSE</button>
+    </div>
   </div>
 
   <!-- PAUSE OVERLAY -->
@@ -2462,7 +2569,8 @@
   function resize() {
     W = window.innerWidth;
     H = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDpr = (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) ? 1.5 : 2;
+    dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     canvas.width = Math.floor(W * dpr);
     canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3450,6 +3558,7 @@
   }
 
   function addFloatingText(x, y, text, color = '#fff', size = 20) {
+    if (floatingTexts.length >= 24) floatingTexts.shift();
     floatingTexts.push({ x, y, text, color, size, life: 1.05, maxLife: 1.05 });
   }
 
@@ -4050,7 +4159,6 @@
           invis: player.invisTimer > 0,
           dash: player.dashTimer > 0,
           speed: player.speedTimer > 0,
-          peinchHeat: Number(player.peinchHeat.toFixed(2)),
           score: Math.floor(score),
           alive: !!player.alive
         }));
@@ -4632,6 +4740,9 @@
     }
 
     // Cut drifting kites
+    if (peinchSparks.length > 80) peinchSparks.splice(0, peinchSparks.length - 80);
+    if (lightnings.length > 16) lightnings.splice(0, lightnings.length - 16);
+    if (cutKites.length > 12) cutKites.splice(0, cutKites.length - 12);
     for (let i = cutKites.length - 1; i >= 0; i--) {
       const ck = cutKites[i];
       ck.life -= dt;
@@ -5384,7 +5495,8 @@
 
     // Smooth curve through all simulated Verlet/catenary nodes
     ctx.beginPath();
-    ctx.moveTo(nodes[0].x, nodes[0].y);
+    ctx.moveTo(nodes[0].x, nodes[0].y + 900);
+    ctx.lineTo(nodes[0].x, nodes[0].y);
     for (let i = 1; i < nodes.length - 1; i++) {
       const mx = (nodes[i].x + nodes[i + 1].x) * 0.5;
       const my = (nodes[i].y + nodes[i + 1].y) * 0.5;
@@ -5445,47 +5557,6 @@
       ctx.font = 'bold 16px Inter, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('🧲', 0, 1);
-    }
-    ctx.restore();
-  }
-
-  function drawCharkhiForeground() {
-    if (mode !== 'playing' && mode !== 'paused') return;
-    const jx = spoolShake > 0 ? (Math.random() - 0.5) * spoolShake : 0;
-    const jy = spoolShake > 0 ? (Math.random() - 0.5) * spoolShake * 0.6 : 0;
-    const cx = W / 2 + jx;
-    const cy = H - 24 + jy;
-    ctx.save();
-    ctx.translate(cx, cy);
-
-    // Hands holding wooden rod (matching Slide 6)
-    ctx.fillStyle = '#a0603c';
-    ctx.beginPath(); ctx.ellipse(-56, 2, 16, 11, -0.2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(56, 2, 16, 11, 0.2, 0, Math.PI * 2); ctx.fill();
-
-    // Handle rod
-    ctx.fillStyle = '#5c331d';
-    ctx.fillRect(-62, -5, 124, 10);
-
-    // Side discs with wood grain
-    ctx.fillStyle = '#8b4513';
-    ctx.strokeStyle = '#3f1e08';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.ellipse(-36, 0, 10, 29, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(36, 0, 10, 29, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // Thread cylinder
-    ctx.fillStyle = player ? player.spec.secondary : '#2dd4bf';
-    ctx.globalAlpha = 0.88;
-    ctx.fillRect(-32, -22, 64, 44);
-    ctx.globalAlpha = 1;
-
-    // Fast spinning thread glints
-    ctx.strokeStyle = 'rgba(255,255,255,0.52)';
-    ctx.lineWidth = 1.7;
-    for (let i = -3; i <= 3; i++) {
-      const yy = Math.sin(spoolAngle + i * 0.95) * 19;
-      ctx.beginPath(); ctx.moveTo(-31, yy); ctx.lineTo(31, yy); ctx.stroke();
     }
     ctx.restore();
   }
@@ -5593,7 +5664,7 @@
       ctx.restore();
 
       drawEdgeIndicators();
-      drawCharkhiForeground();
+      // Charkhi removed per user request for a cleaner viewport
 
       if (cam.flash > 0) {
         ctx.fillStyle = `rgba(255, 250, 210, ${cam.flash * 0.48})`;
@@ -5693,7 +5764,7 @@
 
   async function fetchLiveRooms() {
     if (!onlineRoomsWrap || !onlineRoomsList) return;
-    if (gameMode !== 'online' || onlineRole !== 'join' || mode !== 'menu') {
+    if (document.hidden || gameMode !== 'online' || onlineRole !== 'join' || mode !== 'menu') {
       onlineRoomsWrap.classList.remove('show');
       return;
     }
@@ -5986,6 +6057,27 @@
   }
   pauseBtn.addEventListener('click', togglePause);
   document.getElementById('resumeBtn').addEventListener('click', togglePause);
+
+  const creditsBtn = document.getElementById('creditsBtn');
+  const creditsOverlay = document.getElementById('creditsOverlay');
+  const creditsCloseBtn = document.getElementById('creditsCloseBtn');
+  if (creditsBtn && creditsOverlay) {
+    creditsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      creditsOverlay.classList.remove('hidden');
+    });
+  }
+  if (creditsCloseBtn && creditsOverlay) {
+    creditsCloseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      creditsOverlay.classList.add('hidden');
+    });
+  }
+  if (creditsOverlay) {
+    creditsOverlay.addEventListener('click', (e) => {
+      if (e.target === creditsOverlay) creditsOverlay.classList.add('hidden');
+    });
+  }
 
   muteBtn.addEventListener('click', () => {
     sfx.init();
@@ -6438,6 +6530,10 @@
       } else {
         startPtt();
       }
+    }
+    if (e.code === 'Escape' && creditsOverlay && !creditsOverlay.classList.contains('hidden')) {
+      creditsOverlay.classList.add('hidden');
+      return;
     }
     if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   });

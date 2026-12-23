@@ -584,7 +584,14 @@ function removePlayer(room, id) {
 
 // HTTP server serves cached index.html, /health (Render), and /api/rooms (live lobby list)
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  let url;
+  try {
+    url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    res.end('Bad Request');
+    return;
+  }
   const pathname = url.pathname;
 
   if (pathname === '/health') {
