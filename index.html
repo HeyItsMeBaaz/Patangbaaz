@@ -915,8 +915,61 @@
     .kite-option span { font-size: 9px; }
   }
 
-  /* MOBILE / TOUCH ONLY: Ergonomic left-side thumb cluster (KHEENCH + Abilities). Desktop unchanged! */
+  /* DYNAMIC JOYSTICK (hidden on PC, active on touch mobile only) */
+  .touch-joy-zone {
+    display: none;
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    width: 56vw;
+    height: 76vh;
+    z-index: 6;
+    touch-action: none;
+  }
+  .touch-joy-base {
+    display: none;
+    position: fixed;
+    width: 118px;
+    height: 118px;
+    margin-left: -59px;
+    margin-top: -59px;
+    border-radius: 50%;
+    background: rgba(12, 29, 51, 0.32);
+    border: 2px solid rgba(255, 224, 178, 0.48);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25), inset 0 0 18px rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+    z-index: 12;
+    opacity: 0.32;
+    transition: opacity 0.14s ease;
+    left: calc(100vw - 92px - env(safe-area-inset-right));
+    top: calc(100vh - 96px - env(safe-area-inset-bottom));
+  }
+  .touch-joy-base.active {
+    opacity: 0.96;
+    border-color: rgba(56, 189, 248, 0.85);
+    background: rgba(12, 29, 51, 0.48);
+  }
+  .touch-joy-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 50px;
+    height: 50px;
+    margin-left: -25px;
+    margin-top: -25px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, rgba(125, 211, 252, 0.95), rgba(14, 116, 144, 0.88));
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+  }
+
+  /* MOBILE / TOUCH ONLY: Ergonomic left-side thumb cluster (KHEENCH + Abilities) + right-side dynamic joystick. Desktop unchanged! */
   @media (hover: none) and (pointer: coarse) {
+    .touch-joy-zone { display: block; }
+    .touch-joy-base { display: block; }
+    .abilities-stack button, .kheench-btn { touch-action: none; }
     .kheench-btn {
       left: max(16px, env(safe-area-inset-left));
       bottom: max(20px, env(safe-area-inset-bottom));
@@ -971,6 +1024,8 @@
 
   <!-- IN-GAME HUD -->
   <div id="hud" class="hidden">
+    <div id="touchJoyZone" class="touch-joy-zone" aria-hidden="true"></div>
+    <div id="touchJoyBase" class="touch-joy-base" aria-hidden="true"><div id="touchJoyKnob" class="touch-joy-knob"></div></div>
     <div class="hud-top-left">
       <button id="pauseBtn" class="icon-btn" title="Pause (P)">⏸</button>
       <div class="wind-widget" title="Current Wind Direction & Strength">
@@ -1577,6 +1632,9 @@
   const btnSpeed = document.getElementById('btnSpeed');
   const btnShield = document.getElementById('btnShield');
   const kheenchBtn = document.getElementById('kheenchBtn');
+  const touchJoyZone = document.getElementById('touchJoyZone');
+  const touchJoyBase = document.getElementById('touchJoyBase');
+  const touchJoyKnob = document.getElementById('touchJoyKnob');
   const pauseBtn = document.getElementById('pauseBtn');
   const muteBtn = document.getElementById('muteBtn');
 
@@ -1775,6 +1833,13 @@
   let pointerY = H / 2;
   let pointerDown = false;
   let kheenchBtnHeld = false;
+  let kheenchPointerId = null;
+  let joyActive = false;
+  let joyOriginX = 0;
+  let joyOriginY = 0;
+  let joyX = 0;
+  let joyY = 0;
+  const JOY_MAX_R = 52;
 
   const ab = {
     dash:   { cd: 0, active: 0 },
@@ -2857,7 +2922,10 @@
         if (keys['ArrowDown'] || keys['KeyS']) iy += 1;
       }
 
-      if (!onlinePaused && ix === 0 && iy === 0 && pointerActive) {
+      if (!onlinePaused && ix === 0 && iy === 0 && joyActive) {
+        ix = joyX;
+        iy = joyY;
+      } else if (!onlinePaused && ix === 0 && iy === 0 && !isTouchMobile && pointerActive) {
         const targetWX = pointerX - W / 2 + cam.x;
         const targetWY = pointerY - H / 2 + cam.y;
         const dx = targetWX - player.x;
@@ -4461,7 +4529,9 @@
         pointerDown = false;
         pointerActive = false;
         kheenchBtnHeld = false;
+        kheenchPointerId = null;
         kheenchBtn.classList.remove('pulling');
+        if (typeof resetJoystick === 'function') resetJoystick();
         if (pauseSubtitle) pauseSubtitle.textContent = 'Online match stays live — your kite drifts idle and can be cut.';
       } else {
         if (pauseSubtitle) pauseSubtitle.textContent = 'Catch your breath — rival flyers are hunting.';
@@ -4481,18 +4551,46 @@
     muteBtn.textContent = sfx.muted ? '🔇' : '🔊';
   });
 
-  btnDash.addEventListener('click', () => triggerAbility('dash'));
-  btnSpeed.addEventListener('click', () => triggerAbility('speed'));
-  btnShield.addEventListener('click', () => triggerAbility('shield'));
+  const bindAbilityBtn = (btn, type) => {
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      sfx.init();
+      triggerAbility(type);
+    });
+    // Fallback for keyboard Enter/Space accessibility when focused on PC
+    btn.addEventListener('click', (e) => {
+      if (e.detail === 0) triggerAbility(type);
+    });
+  };
+  bindAbilityBtn(btnDash, 'dash');
+  bindAbilityBtn(btnSpeed, 'speed');
+  bindAbilityBtn(btnShield, 'shield');
 
   const setKheench = (held) => {
     kheenchBtnHeld = held;
     kheenchBtn.classList.toggle('pulling', held);
   };
-  kheenchBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); sfx.init(); setKheench(true); });
-  kheenchBtn.addEventListener('pointerup', (e) => { e.stopPropagation(); setKheench(false); });
-  kheenchBtn.addEventListener('pointerleave', () => setKheench(false));
-  kheenchBtn.addEventListener('pointercancel', () => setKheench(false));
+  kheenchBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    sfx.init();
+    kheenchPointerId = e.pointerId;
+    setKheench(true);
+  });
+  kheenchBtn.addEventListener('pointerup', (e) => {
+    e.stopPropagation();
+    if (kheenchPointerId === null || e.pointerId === kheenchPointerId) {
+      kheenchPointerId = null;
+      setKheench(false);
+    }
+  });
+  kheenchBtn.addEventListener('pointercancel', (e) => {
+    if (kheenchPointerId === null || e.pointerId === kheenchPointerId) {
+      kheenchPointerId = null;
+      setKheench(false);
+    }
+  });
 
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
@@ -4517,13 +4615,74 @@
   }
   let steerPointerId = null;
 
-  canvas.addEventListener('pointermove', (e) => {
+  function updateJoystickVisual(dx, dy) {
+    if (!touchJoyKnob) return;
+    touchJoyKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+  }
+
+  function resetJoystick() {
+    steerPointerId = null;
+    joyActive = false;
+    joyX = 0;
+    joyY = 0;
+    if (touchJoyBase) {
+      touchJoyBase.classList.remove('active');
+      touchJoyBase.style.left = '';
+      touchJoyBase.style.top = '';
+    }
+    updateJoystickVisual(0, 0);
+  }
+
+  function startJoystick(pointerId, cx, cy) {
+    steerPointerId = pointerId;
+    joyActive = true;
+    joyOriginX = cx;
+    joyOriginY = cy;
+    joyX = 0;
+    joyY = 0;
+    if (touchJoyBase) {
+      touchJoyBase.style.left = `${cx}px`;
+      touchJoyBase.style.top = `${cy}px`;
+      touchJoyBase.classList.add('active');
+    }
+    updateJoystickVisual(0, 0);
+  }
+
+  function moveJoystick(cx, cy) {
+    const rawDx = cx - joyOriginX;
+    const rawDy = cy - joyOriginY;
+    const dist = Math.hypot(rawDx, rawDy);
+    const clamped = Math.min(JOY_MAX_R, dist);
+    const nx = dist > 0.001 ? rawDx / dist : 0;
+    const ny = dist > 0.001 ? rawDy / dist : 0;
+    const mag = clamped / JOY_MAX_R;
+    // Slight deadzone so thumb rest feels rock-steady
+    if (mag < 0.12) {
+      joyX = 0;
+      joyY = 0;
+    } else {
+      const scaled = (mag - 0.12) / 0.88;
+      joyX = nx * scaled;
+      joyY = ny * scaled;
+    }
+    updateJoystickVisual(nx * clamped, ny * clamped);
+  }
+
+  if (touchJoyZone) {
+    touchJoyZone.addEventListener('pointerdown', (e) => {
+      if (mode !== 'playing' || e.pointerType !== 'touch') return;
+      if (steerPointerId !== null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      sfx.init();
+      startJoystick(e.pointerId, e.clientX, e.clientY);
+    });
+  }
+
+  window.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') {
-      if (steerPointerId === null || e.pointerId === steerPointerId) {
-        steerPointerId = e.pointerId;
-        pointerActive = true;
-        pointerX = e.clientX;
-        pointerY = e.clientY;
+      if (steerPointerId !== null && e.pointerId === steerPointerId) {
+        moveJoystick(e.clientX, e.clientY);
       }
       return;
     }
@@ -4532,15 +4691,16 @@
     pointerX = e.clientX;
     pointerY = e.clientY;
   });
+
   canvas.addEventListener('pointerdown', (e) => {
     if (mode !== 'playing') return;
     sfx.init();
     if (e.pointerType === 'touch') {
-      // Touch: steering only — KHEENCH requires holding the left KHEENCH button!
-      steerPointerId = e.pointerId;
-      pointerActive = true;
-      pointerX = e.clientX;
-      pointerY = e.clientY;
+      // Right side spawns dynamic joystick if not already active; left side reserved for KHEENCH & abilities
+      if (steerPointerId === null && e.clientX >= W * 0.44) {
+        e.preventDefault();
+        startJoystick(e.pointerId, e.clientX, e.clientY);
+      }
       return;
     }
     // PC / mouse behavior unchanged
@@ -4550,16 +4710,28 @@
     pointerY = e.clientY;
     kheenchBtn.classList.add('pulling');
   });
+
   window.addEventListener('pointerup', (e) => {
     if (e.pointerType === 'touch') {
-      if (e.pointerId === steerPointerId) steerPointerId = null;
+      if (e.pointerId === steerPointerId) resetJoystick();
+      if (e.pointerId === kheenchPointerId) {
+        kheenchPointerId = null;
+        setKheench(false);
+      }
       return;
     }
     pointerDown = false;
     kheenchBtn.classList.remove('pulling');
   });
+
   window.addEventListener('pointercancel', (e) => {
-    if (e.pointerId === steerPointerId) steerPointerId = null;
+    if (e.pointerType === 'touch') {
+      if (e.pointerId === steerPointerId) resetJoystick();
+      if (e.pointerId === kheenchPointerId) {
+        kheenchPointerId = null;
+        setKheench(false);
+      }
+    }
   });
 
   window.addEventListener('load', () => {
