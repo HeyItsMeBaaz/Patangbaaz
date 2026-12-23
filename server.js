@@ -422,7 +422,7 @@ const server = http.createServer((req, res) => {
   res.end(cachedHtml);
 });
 
-const wss = new WebSocketServer({ server, perMessageDeflate: false, maxPayload: 16 * 1024 });
+const wss = new WebSocketServer({ server, perMessageDeflate: false, maxPayload: 32 * 1024 });
 
 wss.on('connection', (ws) => {
   const id = crypto.randomUUID().slice(0, 8);

@@ -2255,11 +2255,45 @@
   let ffRespawnTimer = null;
   const rtcPeers = new Map();
   const RTC_CFG = {
+    iceCandidatePoolSize: 4,
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' }
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun.relay.metered.ca:80' },
+      {
+        urls: 'turn:global.relay.metered.ca:80',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:global.relay.metered.ca:80?transport=tcp',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:global.relay.metered.ca:443',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turns:global.relay.metered.ca:443?transport=tcp',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      }
     ]
   };
+  const rtcPendingIce = new Map();
+  const rtcMakingOffer = new Set();
+  const rtcRestarted = new Set();
+
+  function unlockRemoteAudioPlayback() {
+    if (!remoteAudioBin) return;
+    remoteAudioBin.querySelectorAll('audio').forEach(a => {
+      if (a.paused) a.play().catch(() => {});
+    });
+  }
+  document.addEventListener('pointerdown', unlockRemoteAudioPlayback, { passive: true });
+  document.addEventListener('keydown', unlockRemoteAudioPlayback, { passive: true });
 
   const MAPS = [
     {
@@ -5990,17 +6024,12 @@
       });
       localAudioStream = stream;
       applyMicState();
-      // Attach tracks to any existing WebRTC peer connections
+      // Attach tracks to any existing WebRTC peer connections & renegotiate safely
       rtcPeers.forEach((pc, peerId) => {
         const hasAudio = pc.getSenders().some(sd => sd.track && sd.track.kind === 'audio');
         if (!hasAudio) {
           stream.getAudioTracks().forEach(t => pc.addTrack(t, stream));
-          if (netWs && netWs.readyState === 1) {
-            pc.createOffer().then(offer => {
-              pc.setLocalDescription(offer);
-              netWs.send(JSON.stringify({ type: 'rtc_signal', targetId: peerId, data: { sdp: offer } }));
-            }).catch(() => {});
-          }
+          initiateRtcOffer(peerId, false);
         }
       });
       return stream;
@@ -6018,6 +6047,7 @@
     if (typeof RTCPeerConnection === 'undefined') return null;
     const pc = new RTCPeerConnection(RTC_CFG);
     rtcPeers.set(peerId, pc);
+    if (!rtcPendingIce.has(peerId)) rtcPendingIce.set(peerId, []);
     if (localAudioStream) {
       localAudioStream.getAudioTracks().forEach(t => pc.addTrack(t, localAudioStream));
     }
@@ -6034,47 +6064,101 @@
         a.id = 'aud-' + peerId;
         a.autoplay = true;
         a.playsInline = true;
+        a.volume = 1.0;
         remoteAudioBin.appendChild(a);
       }
-      if (ev.streams && ev.streams[0]) a.srcObject = ev.streams[0];
+      const stream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+      if (a.srcObject !== stream) a.srcObject = stream;
+      a.play().catch(() => {});
+    };
+    pc.oniceconnectionstatechange = () => {
+      if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        rtcRestarted.delete(peerId);
+        unlockRemoteAudioPlayback();
+      } else if (pc.iceConnectionState === 'failed' && !rtcRestarted.has(peerId)) {
+        rtcRestarted.add(peerId);
+        initiateRtcOffer(peerId, true);
+      }
     };
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      if (pc.connectionState === 'connected') {
+        rtcRestarted.delete(peerId);
+        unlockRemoteAudioPlayback();
+      } else if (pc.connectionState === 'failed') {
+        if (!rtcRestarted.has(peerId)) {
+          rtcRestarted.add(peerId);
+          initiateRtcOffer(peerId, true);
+        } else {
+          closeRtcPeer(peerId);
+        }
+      } else if (pc.connectionState === 'closed') {
         closeRtcPeer(peerId);
       }
     };
     return pc;
   }
 
-  async function initiateRtcOffer(peerId) {
+  async function flushPendingIce(peerId, pc) {
+    const q = rtcPendingIce.get(peerId);
+    if (!q || q.length === 0) return;
+    rtcPendingIce.set(peerId, []);
+    for (const cand of q) {
+      try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+    }
+  }
+
+  async function initiateRtcOffer(peerId, iceRestart) {
     const pc = createRtcPeer(peerId);
-    if (!pc) return;
+    if (!pc || rtcMakingOffer.has(peerId)) return;
+    if (pc.signalingState !== 'stable') return;
+    rtcMakingOffer.add(peerId);
     try {
-      const offer = await pc.createOffer({ offerToReceiveAudio: true });
+      const offer = await pc.createOffer({ offerToReceiveAudio: true, iceRestart: !!iceRestart });
+      if (pc.signalingState !== 'stable') return;
       await pc.setLocalDescription(offer);
       if (netWs && netWs.readyState === 1) {
-        netWs.send(JSON.stringify({ type: 'rtc_signal', targetId: peerId, data: { sdp: offer } }));
+        netWs.send(JSON.stringify({ type: 'rtc_signal', targetId: peerId, data: { sdp: pc.localDescription } }));
       }
-    } catch (e) {}
+    } catch (e) {
+    } finally {
+      rtcMakingOffer.delete(peerId);
+    }
   }
 
   async function handleRtcSignal(fromId, data) {
     if (!fromId || !data) return;
     const pc = createRtcPeer(fromId);
     if (!pc) return;
+    const polite = String(netMyId || '') < String(fromId);
     try {
       if (data.sdp) {
+        const offerCollision = (data.sdp.type === 'offer') &&
+          (rtcMakingOffer.has(fromId) || pc.signalingState !== 'stable');
+        if (offerCollision) {
+          if (!polite) return;
+          try { await pc.setLocalDescription({ type: 'rollback' }); } catch (e) {}
+        }
         await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        await flushPendingIce(fromId, pc);
         if (data.sdp.type === 'offer') {
           if (voiceMode === 'always' && !localAudioStream) await ensureLocalMic();
+          if (localAudioStream) {
+            const hasAudio = pc.getSenders().some(sd => sd.track && sd.track.kind === 'audio');
+            if (!hasAudio) localAudioStream.getAudioTracks().forEach(t => pc.addTrack(t, localAudioStream));
+          }
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           if (netWs && netWs.readyState === 1) {
-            netWs.send(JSON.stringify({ type: 'rtc_signal', targetId: fromId, data: { sdp: answer } }));
+            netWs.send(JSON.stringify({ type: 'rtc_signal', targetId: fromId, data: { sdp: pc.localDescription } }));
           }
         }
       } else if (data.candidate) {
-        await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+        if (pc.remoteDescription && pc.remoteDescription.type) {
+          await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+        } else {
+          if (!rtcPendingIce.has(fromId)) rtcPendingIce.set(fromId, []);
+          rtcPendingIce.get(fromId).push(data.candidate);
+        }
       }
     } catch (e) {}
   }
@@ -6085,6 +6169,9 @@
       try { pc.close(); } catch (e) {}
       rtcPeers.delete(peerId);
     }
+    rtcPendingIce.delete(peerId);
+    rtcMakingOffer.delete(peerId);
+    rtcRestarted.delete(peerId);
     const a = document.getElementById('aud-' + peerId);
     if (a) a.remove();
   }
