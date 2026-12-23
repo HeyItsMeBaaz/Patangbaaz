@@ -1,0 +1,4573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Patangbaaz — Fly. Fight. Win.</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Inter:wght@500;600;700;800&display=swap');
+
+  :root {
+    --saffron: #ff6b00;
+    --gold: #f5a623;
+    --navy: #142d4c;
+    --navy-deep: #0b1b30;
+    --green: #1e824c;
+    --cyan: #18b8d6;
+    --danger: #ef4444;
+    --cream: #fff7eb;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #142238;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: var(--cream);
+    touch-action: none;
+  }
+
+  #game-root {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  /* BRAND LOGO */
+  .brand-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-family: 'Baloo 2', 'Inter', sans-serif;
+    font-weight: 800;
+    font-style: italic;
+    line-height: 1;
+    filter: drop-shadow(0 5px 14px rgba(0, 0, 0, 0.4));
+  }
+  .brand-pa {
+    color: var(--saffron);
+    font-size: clamp(2.8rem, 7vw, 4.4rem);
+    font-style: normal;
+    transform: rotate(-8deg) translateY(2px);
+    display: inline-block;
+    text-shadow: 0 3px 0 #7a2800;
+  }
+  .brand-rest {
+    color: #fff6e5;
+    font-size: clamp(2.1rem, 5.2vw, 3.3rem);
+    letter-spacing: -0.02em;
+    text-shadow: 0 3px 0 var(--navy), 0 6px 14px rgba(0,0,0,0.45);
+  }
+  .brand-tagline {
+    font-size: clamp(0.75rem, 1.8vw, 0.95rem);
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    margin-top: -2px;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  }
+  .brand-tagline .t-fly { color: #9ecbff; }
+  .brand-tagline .t-fight { color: var(--saffron); }
+  .brand-tagline .t-win { color: #4ade80; }
+
+  /* OVERLAYS */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 20;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+  }
+  .overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .card {
+    background: rgba(14, 29, 50, 0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1.5px solid rgba(255, 214, 153, 0.34);
+    border-radius: 22px;
+    padding: 20px 22px;
+    width: min(94vw, 468px);
+    max-height: 92vh;
+    overflow-y: auto;
+    box-shadow: 0 22px 64px rgba(0, 0, 0, 0.5);
+  }
+
+  .menu-header {
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .mode-selector {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-bottom: 6px;
+  }
+  .online-config {
+    display: none;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+    background: rgba(8, 20, 36, 0.55);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 12px;
+    padding: 8px 10px;
+  }
+  .online-config.show { display: grid; }
+  .online-status {
+    grid-column: 1 / -1;
+    font-size: 10.5px;
+    color: #93c5fd;
+    font-weight: 600;
+  }
+  .online-status.err { color: #fca5a5; }
+  .online-status.ok { color: #86efac; }
+  .online-rooms-wrap {
+    grid-column: 1 / -1;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .online-rooms-wrap.show { display: flex; }
+  .online-rooms-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .room-chip {
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #e0f2fe;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .room-chip:hover { background: rgba(56, 189, 248, 0.28); }
+  .room-chip.royale { border-color: rgba(251, 191, 36, 0.55); background: rgba(251, 191, 36, 0.14); color: #fef08a; }
+  .online-actions-row {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mini-link-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 8px;
+    padding: 4px 8px;
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mini-link-btn:hover { background: rgba(255,255,255,0.16); }
+  .server-url-wrap.hidden-cloud { display: none; }
+  .online-role-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .online-role-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    border-radius: 9px;
+    padding: 6px 8px;
+    color: rgba(255,255,255,0.88);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: center;
+  }
+  .online-role-btn:hover { background: rgba(255,255,255,0.12); }
+  .online-role-btn.selected {
+    background: rgba(249, 115, 22, 0.26);
+    border-color: #fb923c;
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.4);
+  }
+  .host-only-opts {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .host-only-opts.hidden { display: none; }
+  .online-submode-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .online-sub-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1.5px solid rgba(255, 255, 255, 0.2);
+    border-radius: 9px;
+    padding: 5px 6px;
+    color: rgba(255,255,255,0.86);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: center;
+  }
+  .online-sub-btn:hover { background: rgba(255,255,255,0.12); }
+  .online-sub-btn.selected {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: #38bdf8;
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+  }
+  .royale-rounds-row {
+    grid-column: 1 / -1;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .royale-rounds-row.show { display: flex; }
+  .rounds-pills { display: flex; gap: 5px; }
+  .round-opt-btn {
+    min-width: 30px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.06);
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .round-opt-btn.selected {
+    background: rgba(251, 191, 36, 0.25);
+    border-color: #fbbf24;
+    color: #fef08a;
+  }
+  .mode-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    border-radius: 13px;
+    padding: 9px 8px;
+    color: var(--cream);
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.14s, border-color 0.14s, background 0.14s, box-shadow 0.14s;
+  }
+  .mode-btn:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
+  .mode-btn.selected {
+    border-color: var(--saffron);
+    background: rgba(255, 107, 0, 0.22);
+    box-shadow: 0 0 16px rgba(255, 107, 0, 0.35);
+  }
+  .mode-btn strong { display: block; font-size: 13px; font-weight: 800; color: #fff6e5; }
+  .mode-btn span { display: block; font-size: 9.5px; color: rgba(255, 232, 200, 0.78); margin-top: 1px; }
+  .mode-desc {
+    font-size: 11px;
+    color: #9ecbff;
+    text-align: center;
+    margin-bottom: 11px;
+    min-height: 15px;
+  }
+  .round-pill {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: rgba(12, 29, 51, 0.86);
+    border: 1.5px solid #facc15;
+    border-radius: 999px;
+    padding: 3px 11px;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #fde047;
+    letter-spacing: 0.06em;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  .round-pill.show { display: inline-flex; }
+
+  .online-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(30, 130, 76, 0.28);
+    border: 1px solid rgba(74, 222, 128, 0.5);
+    color: #bbf7d0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-top: 8px;
+  }
+  .online-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 8px #4ade80;
+    animation: pulseDot 1.6s infinite;
+  }
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.3); opacity: 0.65; }
+  }
+
+  .input-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 13px;
+  }
+  .field-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #ffd59e;
+  }
+  .name-input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(255, 224, 178, 0.28);
+    background: rgba(8, 20, 36, 0.68);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .name-input:focus { border-color: var(--saffron); }
+
+  /* KITE SELECTOR */
+  .kite-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .kite-option {
+    position: relative;
+    background: rgba(255, 255, 255, 0.06);
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: 8px 4px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    color: var(--cream);
+  }
+  .kite-option:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .kite-option.selected {
+    border-color: var(--gold);
+    background: rgba(245, 166, 35, 0.24);
+    box-shadow: 0 0 18px rgba(245, 166, 35, 0.38);
+  }
+  .kite-option svg { width: 34px; height: 38px; }
+  .kite-option span {
+    font-size: 10px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.1;
+  }
+
+  .kite-stats {
+    background: rgba(8, 20, 36, 0.58);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .kite-stats-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .kite-stats-name { font-size: 13px; font-weight: 800; color: #ffe0b2; }
+  .kite-stats-origin { font-size: 11px; color: #9ecbff; font-weight: 600; }
+  .stat-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat-item label {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 3px;
+  }
+  .stat-track {
+    height: 6px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .stat-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+
+  .btn-primary {
+    width: 100%;
+    border: none;
+    border-radius: 14px;
+    padding: 13px 18px;
+    font-family: 'Baloo 2', 'Inter', sans-serif;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #fff;
+    background: linear-gradient(135deg, #ff7b1c, #e54d00);
+    box-shadow: 0 5px 0 #8c2c00, 0 12px 24px rgba(255, 107, 0, 0.35);
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-primary:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #8c2c00, 0 6px 14px rgba(255, 107, 0, 0.3);
+  }
+
+  .btn-secondary {
+    border: 1.5px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.08);
+    color: var(--cream);
+    border-radius: 12px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.16); }
+
+  .menu-footer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    gap: 8px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.72);
+  }
+
+  .mini-legend {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.12);
+  }
+  .legend-chip {
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 6px 6px;
+    text-align: center;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+  .legend-chip strong {
+    display: block;
+    font-size: 10.5px;
+    color: #ffe0b2;
+    margin-top: 2px;
+  }
+
+  /* DANGER VIGNETTE */
+  #dangerVignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 8;
+    opacity: 0;
+    background: radial-gradient(circle, rgba(239,68,68,0) 48%, rgba(220,38,38,0.52) 100%);
+    transition: opacity 0.12s linear;
+  }
+
+  /* IN-GAME HUD */
+  #hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    transition: opacity 0.2s;
+  }
+  #hud.hidden { opacity: 0; pointer-events: none; }
+
+  .hud-top-left {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .hud-top-right {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(255,224,178,0.28);
+    background: rgba(16, 36, 62, 0.78);
+    backdrop-filter: blur(8px);
+    color: #fff6e5;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    font-size: 16px;
+    transition: transform 0.1s, background 0.15s;
+  }
+  .icon-btn:hover { background: rgba(24, 52, 88, 0.92); }
+  .icon-btn:active { transform: scale(0.93); }
+
+  /* SCORE & ENERGY BAR */
+  .hud-center-top {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 180px;
+  }
+  .score-row { display: flex; align-items: baseline; gap: 8px; }
+  .score-val {
+    font-family: 'Baloo 2', 'Inter', sans-serif;
+    font-size: clamp(1.9rem, 4.5vw, 2.5rem);
+    font-weight: 800;
+    line-height: 0.95;
+    color: #38bdf8;
+    text-shadow: 0 2px 0 #0c2340, 0 4px 12px rgba(0,0,0,0.55);
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .combo-pill {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ff6b00, #e03a7d);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(255, 107, 0, 0.5);
+    transform: scale(0);
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .combo-pill.active { transform: scale(1); }
+
+  .energy-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(12, 29, 51, 0.82);
+    border: 1.5px solid rgba(255, 255, 255, 0.38);
+    border-radius: 999px;
+    padding: 3px 8px 3px 6px;
+    width: clamp(160px, 36vw, 240px);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    transition: border-color 0.15s;
+  }
+  .energy-wrap.exhausted {
+    border-color: #ef4444;
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.65);
+  }
+  .energy-bolt { font-size: 13px; color: #38bdf8; line-height: 1; }
+  .energy-track {
+    flex: 1;
+    height: 10px;
+    background: rgba(255,255,255,0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .energy-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0ea5e9, #22d3ee, #67e8f9);
+    box-shadow: 0 0 10px rgba(34, 211, 238, 0.7);
+    transition: width 0.06s linear;
+  }
+  .energy-fill.low {
+    background: linear-gradient(90deg, #dc2626, #f97316);
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
+  }
+
+  /* MAANJA INTEGRITY MINI BAR */
+  .maanja-wrap {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #fde68a;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.7);
+  }
+  .maanja-track {
+    width: 112px;
+    height: 6px;
+    background: rgba(0,0,0,0.45);
+    border: 1px solid rgba(255,255,255,0.28);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .maanja-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #facc15, #fef08a);
+    transition: width 0.08s linear, background 0.15s;
+  }
+  .maanja-fill.crit {
+    background: linear-gradient(90deg, #ef4444, #fb7185);
+  }
+
+  .hud-stats-mini {
+    display: flex;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffe8c8;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.65);
+  }
+
+  /* WIND INDICATOR */
+  .wind-widget {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(16, 36, 62, 0.78);
+    border: 1.5px solid rgba(255,224,178,0.28);
+    backdrop-filter: blur(8px);
+    border-radius: 12px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .wind-arrow {
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    transition: transform 0.25s linear;
+    color: #67e8f9;
+  }
+
+  /* ABILITIES RIGHT SIDE STACK */
+  .abilities-stack {
+    position: absolute;
+    right: 12px;
+    bottom: clamp(92px, 16vh, 130px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .ability-btn {
+    position: relative;
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    border: 2px solid rgba(255,255,255,0.35);
+    background: rgba(16, 36, 62, 0.86);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.38);
+    transition: transform 0.1s, border-color 0.15s, opacity 0.15s;
+  }
+  .ability-btn:hover { transform: scale(1.06); }
+  .ability-btn:active { transform: scale(0.94); }
+  .ability-btn.dash { border-color: rgba(74, 222, 128, 0.75); }
+  .ability-btn.speed { border-color: rgba(255, 138, 61, 0.8); }
+  .ability-btn.shield { border-color: rgba(56, 189, 248, 0.8); }
+  .ability-btn.on-cd, .ability-btn.no-energy { opacity: 0.56; filter: grayscale(0.45); }
+  .ability-btn.active-now { box-shadow: 0 0 22px rgba(255, 220, 120, 0.92); transform: scale(1.08); }
+  .ability-btn svg { width: 26px; height: 26px; z-index: 2; }
+  .ability-label { font-size: 8.5px; font-weight: 800; letter-spacing: 0.04em; margin-top: 2px; z-index: 2; }
+  .ability-key { position: absolute; top: 3px; left: 5px; font-size: 9px; font-weight: 800; color: rgba(255,255,255,0.75); z-index: 2; }
+  .cd-overlay {
+    position: absolute; inset: 0;
+    background: rgba(5, 12, 24, 0.74);
+    transform-origin: bottom; transform: scaleY(0);
+    z-index: 1; pointer-events: none;
+  }
+  .cd-text {
+    position: absolute; inset: 0;
+    display: grid; place-items: center;
+    font-size: 15px; font-weight: 800; color: #fff;
+    z-index: 3; text-shadow: 0 1px 4px #000;
+  }
+
+  /* KHEENCH (PULL) BUTTON */
+  .kheench-btn {
+    position: absolute;
+    left: 14px;
+    bottom: clamp(18px, 4vh, 34px);
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(255, 214, 153, 0.78);
+    background: radial-gradient(circle at 35% 30%, #ff8f33, #c94400);
+    color: #fff;
+    font-family: 'Baloo 2', 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.48);
+    cursor: pointer;
+    pointer-events: auto;
+    transition: transform 0.08s, box-shadow 0.08s, filter 0.12s;
+  }
+  .kheench-btn.pulling {
+    transform: scale(0.92);
+    box-shadow: 0 0 28px rgba(255, 165, 50, 0.95);
+    background: radial-gradient(circle at 35% 30%, #ffc15a, #ff4500);
+  }
+  .kheench-btn.exhausted {
+    filter: grayscale(0.75);
+    border-color: #ef4444;
+  }
+  .kheench-sub {
+    font-family: 'Inter', sans-serif;
+    font-size: 8px;
+    font-weight: 700;
+    opacity: 0.9;
+    margin-top: -2px;
+  }
+
+  /* ACTIVE POWER-UP PILLS */
+  .active-effects {
+    position: absolute;
+    top: 58px;
+    left: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .effect-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(12, 29, 51, 0.86);
+    border: 1.5px solid rgba(255,255,255,0.3);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.32);
+  }
+
+  /* LEADERBOARD */
+  .leaderboard-box {
+    position: absolute;
+    top: 58px;
+    right: 12px;
+    background: rgba(12, 29, 51, 0.76);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,224,178,0.24);
+    border-radius: 12px;
+    padding: 6px 10px;
+    min-width: 142px;
+    font-size: 11px;
+  }
+  .lb-title { font-size: 9px; font-weight: 800; letter-spacing: 0.08em; color: #ffd59e; margin-bottom: 3px; }
+  .lb-row { display: flex; justify-content: space-between; gap: 10px; line-height: 1.38; font-weight: 600; }
+  .lb-row.you { color: #67e8f9; font-weight: 800; }
+  .leaderboard-box.lb-online { min-width: 214px; padding: 7px 10px; }
+  .lb-row-ol {
+    display: grid;
+    grid-template-columns: minmax(76px, 1fr) 26px 26px 26px;
+    align-items: center;
+    gap: 6px;
+    line-height: 1.42;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .lb-row-ol .lb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb-row-ol .lb-num { text-align: right; }
+  .lb-row-ol.lb-head {
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: rgba(255, 224, 178, 0.7);
+    border-bottom: 1px solid rgba(255,255,255,0.14);
+    padding-bottom: 2px;
+    margin-bottom: 3px;
+  }
+  .lb-row-ol.you { color: #67e8f9; font-weight: 800; }
+  .lb-row-ol .c-pench { color: #38bdf8; font-weight: 800; }
+  .lb-row-ol .c-streak { color: #fb923c; font-weight: 800; }
+  .lb-row-ol .c-lost { color: #f87171; font-weight: 800; }
+  .lb-row-ol.lb-royale {
+    grid-template-columns: minmax(86px, 1fr) 32px 30px;
+  }
+  .lb-row-ol .c-pts { color: #fbbf24; font-weight: 800; }
+
+  /* GAME OVER */
+  .go-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin: 14px 0 18px;
+  }
+  .go-stat {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 10px;
+    text-align: center;
+  }
+  .go-stat .v {
+    font-family: 'Baloo 2', 'Inter', sans-serif;
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: #ffd59e;
+    line-height: 1.05;
+  }
+  .go-stat .l {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(255,255,255,0.68);
+  }
+
+  /* CALLOUT BANNER */
+  .callout-toast {
+    position: absolute;
+    top: 23%;
+    left: 50%;
+    transform: translate(-50%, -10px) scale(0.8);
+    font-family: 'Baloo 2', 'Inter', sans-serif;
+    font-size: clamp(1.7rem, 5vw, 2.8rem);
+    font-weight: 800;
+    color: #ffe066;
+    text-shadow: 0 4px 0 #7a2c00, 0 8px 24px rgba(0,0,0,0.62);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 15;
+    transition: opacity 0.18s, transform 0.2s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+  }
+  .callout-toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+  @media (max-width: 520px) {
+    .leaderboard-box { display: none; }
+    .kite-grid { gap: 5px; }
+    .kite-option span { font-size: 9px; }
+  }
+
+  /* MOBILE / TOUCH ONLY: Ergonomic left-side thumb cluster (KHEENCH + Abilities). Desktop unchanged! */
+  @media (hover: none) and (pointer: coarse) {
+    .kheench-btn {
+      left: max(16px, env(safe-area-inset-left));
+      bottom: max(20px, env(safe-area-inset-bottom));
+      width: 88px;
+      height: 88px;
+      font-size: 13px;
+      z-index: 12;
+    }
+    .kheench-sub { font-size: 8.5px; }
+    .abilities-stack {
+      right: auto;
+      left: max(16px, env(safe-area-inset-left));
+      bottom: calc(max(20px, env(safe-area-inset-bottom)) + 102px);
+      flex-direction: column;
+      gap: 10px;
+      z-index: 12;
+    }
+    .ability-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+    }
+    .ability-key { display: none; }
+    .hud-top-left {
+      left: max(10px, env(safe-area-inset-left));
+      top: max(10px, env(safe-area-inset-top));
+    }
+    .hud-top-right {
+      right: max(10px, env(safe-area-inset-right));
+      top: max(10px, env(safe-area-inset-top));
+    }
+  }
+  @media (hover: none) and (pointer: coarse) and (orientation: landscape) {
+    .abilities-stack {
+      flex-direction: column;
+      left: max(116px, calc(env(safe-area-inset-left) + 114px));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+    .ability-btn { width: 48px; height: 48px; }
+    .kheench-btn { width: 84px; height: 84px; }
+  }
+</style>
+</head>
+<body>
+<div id="game-root">
+  <canvas id="gameCanvas"></canvas>
+  <div id="dangerVignette"></div>
+
+  <!-- CALLOUT TOAST -->
+  <div id="calloutToast" class="callout-toast">WOH KAATA!</div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <button id="pauseBtn" class="icon-btn" title="Pause (P)">⏸</button>
+      <div class="wind-widget" title="Current Wind Direction & Strength">
+        <div id="windArrow" class="wind-arrow">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-size:8.5px;color:#ffd59e;letter-spacing:0.06em;">WIND</div>
+          <div id="windSpeedTxt" style="font-variant-numeric:tabular-nums;">12 km/h</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-center-top">
+      <div id="roundPill" class="round-pill">ROUND 1 / 6</div>
+      <div class="score-row">
+        <div id="scoreVal" class="score-val">0000</div>
+        <div id="comboPill" class="combo-pill">x2</div>
+      </div>
+      <div id="energyWrap" class="energy-wrap" title="Stamina / Energy — Drains fast when pulling KHEENCH or using abilities">
+        <span class="energy-bolt">⚡</span>
+        <div class="energy-track">
+          <div id="energyFill" class="energy-fill"></div>
+        </div>
+      </div>
+      <div class="maanja-wrap" title="Your Maanja String Integrity — If it hits 0, you're cut!">
+        <span>MAANJA</span>
+        <div class="maanja-track"><div id="maanjaFill" class="maanja-fill"></div></div>
+      </div>
+      <div class="hud-stats-mini">
+        <span>✂ <strong id="cutsVal">0</strong></span>
+        <span>⏱ <strong id="timeVal">0s</strong></span>
+        <span id="bestMini">🏆 <strong id="bestVal">0</strong></span>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <button id="muteBtn" class="icon-btn" title="Toggle Sound">🔊</button>
+    </div>
+
+    <div id="activeEffects" class="active-effects"></div>
+
+    <div id="leaderboard" class="leaderboard-box">
+      <div id="lbTitle" class="lb-title">TOP PATANGBAAZ</div>
+      <div id="lbRows"></div>
+    </div>
+
+    <!-- RIGHT SIDE ABILITIES STACK -->
+    <div class="abilities-stack">
+      <button id="btnDash" class="ability-btn dash" title="Instant Dash (1) — Burst speed to lunge or escape">
+        <span class="ability-key">1</span>
+        <div class="cd-overlay" id="cdDash"></div>
+        <div class="cd-text" id="cdDashTxt"></div>
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M5 17C8 10 12 8 15 11" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M27 17C24 10 20 8 17 11" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round"/>
+          <polygon points="16,4 23,14 16,24 9,14" fill="#22c55e" stroke="#dcfce7" stroke-width="1.5"/>
+          <line x1="16" y1="4" x2="16" y2="24" stroke="#dcfce7" stroke-width="1.2"/>
+          <line x1="9" y1="14" x2="23" y2="14" stroke="#dcfce7" stroke-width="1.2"/>
+          <path d="M16 24L14 29M16 24L18 29" stroke="#86efac" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span class="ability-label">DASH</span>
+      </button>
+
+      <button id="btnSpeed" class="ability-btn speed" title="Wind Boost (2) — Sustained speed boost">
+        <span class="ability-key">2</span>
+        <div class="cd-overlay" id="cdSpeed"></div>
+        <div class="cd-text" id="cdSpeedTxt"></div>
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M3 12h7M2 17h6M4 22h5" stroke="#ffb366" stroke-width="2.2" stroke-linecap="round"/>
+          <polygon points="20,4 29,14 20,24 11,14" fill="#ff6b00" stroke="#fff3e0" stroke-width="1.5"/>
+          <line x1="20" y1="4" x2="20" y2="24" stroke="#fff3e0" stroke-width="1.2"/>
+          <line x1="11" y1="14" x2="29" y2="14" stroke="#fff3e0" stroke-width="1.2"/>
+          <path d="M20 24L17 29L23 29Z" fill="#ff8f33"/>
+        </svg>
+        <span class="ability-label">SPEED</span>
+      </button>
+
+      <button id="btnShield" class="ability-btn shield" title="Kawach (3) — Protect kite & strengthen maanja">
+        <span class="ability-key">3</span>
+        <div class="cd-overlay" id="cdShield"></div>
+        <div class="cd-text" id="cdShieldTxt"></div>
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M16 3L27 8V16C27 22.5 22.2 27.5 16 29.5C9.8 27.5 5 22.5 5 16V8L16 3Z" fill="#1d4ed8" stroke="#bae6fd" stroke-width="1.8"/>
+          <path d="M16 5V16H7V9.3L16 5Z" fill="#38bdf8"/>
+          <path d="M16 16H25C24.8 21.3 21 25.6 16 27.4V16Z" fill="#38bdf8"/>
+        </svg>
+        <span class="ability-label">KAWACH</span>
+      </button>
+    </div>
+
+    <!-- KHEENCH / PULL BUTTON -->
+    <button id="kheenchBtn" class="kheench-btn" title="Hold Space / Click to Pull Maanja (Reels kite closer & boosts speed!)">
+      <span>KHEENCH</span>
+      <span class="kheench-sub">HOLD [SPACE]</span>
+    </button>
+  </div>
+
+  <!-- START / LOGIN / KITE SELECTION OVERLAY -->
+  <div id="menuOverlay" class="overlay">
+    <div class="card">
+      <div class="menu-header">
+        <div class="brand-logo">
+          <span class="brand-pa">प</span>
+          <span class="brand-rest">TANG<span style="color:#ff944d;">BAAZ</span></span>
+        </div>
+        <div class="brand-tagline">
+          <span class="t-fly">FLY.</span>
+          <span class="t-fight">FIGHT.</span>
+          <span class="t-win">WIN.</span>
+        </div>
+        <div class="online-badge">
+          <span class="online-dot"></span>
+          <span>ONLINE • v.002 PRO</span>
+        </div>
+      </div>
+
+      <div class="field-label" style="margin-bottom:5px;">Game Mode</div>
+      <div class="mode-selector">
+        <button type="button" id="modeFestivalBtn" class="mode-btn selected">
+          <strong>Festival</strong>
+          <span>4–7 AI • Free-for-all</span>
+        </button>
+        <button type="button" id="modeLastKiteBtn" class="mode-btn">
+          <strong>The Last Kite</strong>
+          <span>1v1 • 6 Rivals</span>
+        </button>
+        <button type="button" id="modeOnlineBtn" class="mode-btn">
+          <strong>Online</strong>
+          <span>Host / Join</span>
+        </button>
+      </div>
+      <div id="modeDesc" class="mode-desc">Compete in a lively Jaipur rooftop festival with dynamic 1v1 duels.</div>
+      <div id="onlineConfig" class="online-config">
+        <div class="online-role-row">
+          <button type="button" id="olRoleHostBtn" class="online-role-btn selected">Host Match</button>
+          <button type="button" id="olRoleJoinBtn" class="online-role-btn">Join Match</button>
+        </div>
+        <div id="hostOnlyOptions" class="host-only-opts">
+          <div class="online-submode-row">
+            <button type="button" id="olSubFestivalBtn" class="online-sub-btn selected">Festival Fights</button>
+            <button type="button" id="olSubRoyaleBtn" class="online-sub-btn">👑 Kite Royale</button>
+          </div>
+          <div id="royaleRoundsRow" class="royale-rounds-row">
+            <label class="field-label" style="font-size:9.5px;margin:0;">Rounds</label>
+            <div class="rounds-pills">
+              <button type="button" class="round-opt-btn" data-rounds="3">3</button>
+              <button type="button" class="round-opt-btn selected" data-rounds="5">5</button>
+              <button type="button" class="round-opt-btn" data-rounds="7">7</button>
+              <button type="button" class="round-opt-btn" data-rounds="10">10</button>
+            </div>
+          </div>
+        </div>
+        <div id="serverUrlWrap" class="server-url-wrap">
+          <label class="field-label" for="serverUrlInput" style="font-size:9.5px;">Server WebSocket URL</label>
+          <input id="serverUrlInput" class="name-input" style="padding:7px 10px;font-size:12px;" type="text" placeholder="wss://your-app.onrender.com" />
+        </div>
+        <div style="grid-column:auto;">
+          <label class="field-label" for="roomCodeInput" style="font-size:9.5px;">Room Code</label>
+          <input id="roomCodeInput" class="name-input" style="padding:7px 10px;font-size:12px;text-transform:uppercase;" type="text" maxlength="12" value="JAIPUR" />
+        </div>
+        <div id="onlineRoomsWrap" class="online-rooms-wrap">
+          <span class="field-label" style="font-size:9px;margin:0;opacity:0.8;">Live Rooms (tap to fill)</span>
+          <div id="onlineRoomsList" class="online-rooms-list"></div>
+        </div>
+        <div class="online-actions-row">
+          <button type="button" id="copyInviteBtn" class="mini-link-btn">📋 Copy Invite Link</button>
+          <button type="button" id="toggleCustomUrlBtn" class="mini-link-btn" style="display:none;">Custom Server URL</button>
+        </div>
+        <div id="onlineStatus" class="online-status">Pick Host Match to start a room, or Join Match to enter an ongoing game.</div>
+      </div>
+
+      <div class="input-row">
+        <label class="field-label" for="playerName">Easy Login — Flyer Name</label>
+        <input id="playerName" class="name-input" type="text" maxlength="16" placeholder="Enter your Patangbaaz name..." value="JaipurKing" />
+      </div>
+
+      <div class="field-label" style="margin-bottom:6px;">Select Your Kite</div>
+      <div id="kiteGrid" class="kite-grid"></div>
+
+      <div class="kite-stats">
+        <div class="kite-stats-head">
+          <span id="ksName" class="kite-stats-name">Jaipur Patang</span>
+          <span id="ksOrigin" class="kite-stats-origin">Rajasthan</span>
+        </div>
+        <div class="stat-bars">
+          <div class="stat-item">
+            <label>AGILITY</label>
+            <div class="stat-track"><div id="ksSpeed" class="stat-fill" style="background:#4ade80;width:80%;"></div></div>
+          </div>
+          <div class="stat-item">
+            <label>MAANJA</label>
+            <div class="stat-track"><div id="ksSharp" class="stat-fill" style="background:#ff6b00;width:75%;"></div></div>
+          </div>
+          <div class="stat-item">
+            <label>WIND GRIP</label>
+            <div class="stat-track"><div id="ksGrip" class="stat-fill" style="background:#38bdf8;width:70%;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <button id="playBtn" class="btn-primary">FLY NOW!</button>
+
+      <div class="mini-legend">
+        <div class="legend-chip">
+          <span style="font-size:15px;">⚡</span>
+          <strong>Vajra Shakti</strong>
+          Strike nearest foe
+        </div>
+        <div class="legend-chip">
+          <span style="font-size:15px;">👻</span>
+          <strong>Adrishya</strong>
+          Turn invisible
+        </div>
+        <div class="legend-chip">
+          <span style="font-size:15px;">🧲</span>
+          <strong>Aakarshan</strong>
+          Pull power-ups
+        </div>
+      </div>
+
+      <div class="menu-footer-row">
+        <span>Mouse / Touch / WASD • <strong>Space</strong> to reel & cut!</span>
+        <span id="menuBest">Best: 0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="card" style="width:min(90vw,340px);text-align:center;">
+      <h2 style="font-family:'Baloo 2',sans-serif;font-size:2rem;color:#ffe0b2;margin-bottom:6px;">PAUSED</h2>
+      <p id="pauseSubtitle" style="font-size:13px;color:rgba(255,255,255,0.75);margin-bottom:18px;">Catch your breath — rival flyers are hunting.</p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button id="resumeBtn" class="btn-primary">RESUME</button>
+        <button id="restartPauseBtn" class="btn-secondary">RESTART MATCH</button>
+        <button id="homePauseBtn" class="btn-secondary">CHANGE KITE / MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div id="gameOverOverlay" class="overlay hidden">
+    <div class="card" style="width:min(92vw,380px);text-align:center;">
+      <div style="font-size:12px;font-weight:800;letter-spacing:0.14em;color:#f87171;">PATANG CUT!</div>
+      <h2 id="goTitle" style="font-family:'Baloo 2',sans-serif;font-size:2.3rem;color:#ffe0b2;line-height:1.05;margin-top:2px;">WOH KAATA!</h2>
+      <p id="goSubtitle" style="font-size:13px;color:rgba(255,255,255,0.78);margin-top:4px;">Your kite drifted away over Jaipur rooftops.</p>
+
+      <div class="go-stats">
+        <div class="go-stat">
+          <div id="goScore" class="v">0</div>
+          <div id="goScoreLbl" class="l">Final Score</div>
+        </div>
+        <div class="go-stat">
+          <div id="goBest" class="v" style="color:#4ade80;">0</div>
+          <div id="goBestLbl" class="l">Best Score</div>
+        </div>
+        <div class="go-stat">
+          <div id="goCuts" class="v" style="color:#38bdf8;">0</div>
+          <div id="goCutsLbl" class="l">Kites Cut</div>
+        </div>
+        <div class="go-stat">
+          <div id="goCombo" class="v" style="color:#ff8f33;">x1</div>
+          <div id="goComboLbl" class="l">Max Combo</div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button id="playAgainBtn" class="btn-primary">FLY AGAIN!</button>
+        <button id="menuBtn" class="btn-secondary">CHANGE KITE / MENU</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- KITE CATALOG (Unique Regional Patterns & Stats) ---
+  const KITES = [
+    {
+      id: 'jaipur',
+      name: 'Jaipur Patang',
+      origin: 'Rajasthan',
+      pattern: 'sunburst',
+      primary: '#ff6b00',
+      secondary: '#ffd166',
+      accent: '#b91c1c',
+      trim: '#fff7ed',
+      speed: 1.0,
+      sharp: 1.04,
+      grip: 0.96,
+      statSpeed: 82,
+      statSharp: 84,
+      statGrip: 76
+    },
+    {
+      id: 'lucknow',
+      name: 'Lucknowi Gudda',
+      origin: 'Uttar Pradesh',
+      pattern: 'chevron',
+      primary: '#2563eb',
+      secondary: '#60a5fa',
+      accent: '#facc15',
+      trim: '#eff6ff',
+      speed: 1.09,
+      sharp: 0.96,
+      grip: 1.0,
+      statSpeed: 92,
+      statSharp: 74,
+      statGrip: 80
+    },
+    {
+      id: 'gujarat',
+      name: 'Surat Tukkal',
+      origin: 'Gujarat',
+      pattern: 'diamond',
+      primary: '#16a34a',
+      secondary: '#4ade80',
+      accent: '#facc15',
+      trim: '#f0fdf4',
+      speed: 0.96,
+      sharp: 1.02,
+      grip: 1.15,
+      statSpeed: 74,
+      statSharp: 80,
+      statGrip: 95
+    },
+    {
+      id: 'leheriya',
+      name: 'Leheriya Rani',
+      origin: 'Mewar',
+      pattern: 'stripes',
+      primary: '#db2777',
+      secondary: '#fbbf24',
+      accent: '#fff1f2',
+      trim: '#fff5f7',
+      speed: 1.05,
+      sharp: 1.08,
+      grip: 0.93,
+      statSpeed: 86,
+      statSharp: 90,
+      statGrip: 72
+    },
+    {
+      id: 'deccan',
+      name: 'Deccan Fighter',
+      origin: 'Telangana',
+      pattern: 'split',
+      primary: '#7c3aed',
+      secondary: '#22d3ee',
+      accent: '#f43f5e',
+      trim: '#f5f3ff',
+      speed: 1.02,
+      sharp: 1.12,
+      grip: 0.97,
+      statSpeed: 81,
+      statSharp: 94,
+      statGrip: 78
+    }
+  ];
+
+  const AI_NAMES = [
+    'Aarav', 'Riya', 'Kabir', 'Meera', 'Vikram', 'Ananya',
+    'Rohan', 'Priya', 'Arjun', 'Sneha', 'Dev', 'Zoya',
+    'Karan', 'Ishita', 'Yash', 'Tara'
+  ];
+
+  const MAX_ENERGY = 60;
+  const ABILITY_CFG = {
+    dash:   { cost: 18, cooldown: 3.6, duration: 0.34, label: 'Instant Dash' },
+    speed:  { cost: 24, cooldown: 7.0, duration: 3.8,  label: 'Wind Boost' },
+    shield: { cost: 30, cooldown: 9.5, duration: 4.0,  label: 'Kawach' }
+  };
+
+  // --- AUDIO ENGINE ---
+  class SoundFX {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.windGain = null;
+      this.windFilter = null;
+      this.lastSparks = 0;
+      this.lastReel = 0;
+    }
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+
+      const bufSize = this.ctx.sampleRate * 2;
+      const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+
+      this.windFilter = this.ctx.createBiquadFilter();
+      this.windFilter.type = 'bandpass';
+      this.windFilter.frequency.value = 340;
+      this.windFilter.Q.value = 2.2;
+
+      this.windGain = this.ctx.createGain();
+      this.windGain.gain.value = 0.0;
+
+      src.connect(this.windFilter);
+      this.windFilter.connect(this.windGain);
+      this.windGain.connect(this.ctx.destination);
+      src.start();
+    }
+    setMuted(m) {
+      this.muted = m;
+      if (this.windGain && this.ctx) {
+        this.windGain.gain.setTargetAtTime(m ? 0 : 0.025, this.ctx.currentTime, 0.1);
+      }
+    }
+    updateWind(speedNorm, active) {
+      if (!this.ctx || !this.windGain || !this.windFilter) return;
+      const target = (this.muted || !active) ? 0 : (0.015 + speedNorm * 0.036);
+      this.windGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.15);
+      this.windFilter.frequency.setTargetAtTime(240 + speedNorm * 460, this.ctx.currentTime, 0.2);
+    }
+    playWhoosh(pitch = 1) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(180 * pitch, now);
+      osc.frequency.exponentialRampToValueAtTime(660 * pitch, now + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(140 * pitch, now + 0.28);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.15, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.32);
+    }
+    playShield() {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + idx * 0.045);
+        g.gain.setValueAtTime(0.001, now + idx * 0.045);
+        g.gain.linearRampToValueAtTime(0.08, now + idx * 0.045 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.38);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now + idx * 0.045); osc.stop(now + idx * 0.045 + 0.42);
+      });
+    }
+    playSpark(high = false) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastSparks < 0.075) return;
+      this.lastSparks = now;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime((high ? 1850 : 1200) + Math.random() * 800, now);
+      osc.frequency.exponentialRampToValueAtTime(280, now + 0.055);
+      g.gain.setValueAtTime(high ? 0.08 : 0.055, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.07);
+    }
+    playCut(isPlayerWin) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const notes = isPlayerWin ? [587, 880, 1175] : [340, 240, 150];
+      notes.forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = isPlayerWin ? 'triangle' : 'sawtooth';
+        osc.frequency.setValueAtTime(f, now + i * 0.055);
+        g.gain.setValueAtTime(0.001, now + i * 0.055);
+        g.gain.linearRampToValueAtTime(isPlayerWin ? 0.15 : 0.14, now + i * 0.055 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.3);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now + i * 0.055); osc.stop(now + i * 0.055 + 0.32);
+      });
+    }
+    playPickup() {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.exponentialRampToValueAtTime(1320, now + 0.14);
+      g.gain.setValueAtTime(0.09, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.22);
+    }
+    playThunder() {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const bufSize = Math.floor(this.ctx.sampleRate * 0.72);
+      const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 1.45);
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(920, now);
+      filter.frequency.exponentialRampToValueAtTime(110, now + 0.68);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.35, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+      src.connect(filter); filter.connect(g); g.connect(this.ctx.destination);
+      src.start(now);
+    }
+    playReelTick() {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastReel < 0.055) return;
+      this.lastReel = now;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(240 + Math.random() * 60, now);
+      g.gain.setValueAtTime(0.022, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.028);
+    }
+  }
+  const sfx = new SoundFX();
+
+  // --- DOM ---
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const hud = document.getElementById('hud');
+  const dangerVignette = document.getElementById('dangerVignette');
+  const menuOverlay = document.getElementById('menuOverlay');
+  const pauseOverlay = document.getElementById('pauseOverlay');
+  const pauseSubtitle = document.getElementById('pauseSubtitle');
+  const gameOverOverlay = document.getElementById('gameOverOverlay');
+  const calloutToast = document.getElementById('calloutToast');
+
+  const playerNameInput = document.getElementById('playerName');
+  const kiteGrid = document.getElementById('kiteGrid');
+  const ksName = document.getElementById('ksName');
+  const ksOrigin = document.getElementById('ksOrigin');
+  const ksSpeed = document.getElementById('ksSpeed');
+  const ksSharp = document.getElementById('ksSharp');
+  const ksGrip = document.getElementById('ksGrip');
+  const menuBest = document.getElementById('menuBest');
+  const modeFestivalBtn = document.getElementById('modeFestivalBtn');
+  const modeLastKiteBtn = document.getElementById('modeLastKiteBtn');
+  const modeOnlineBtn = document.getElementById('modeOnlineBtn');
+  const onlineConfig = document.getElementById('onlineConfig');
+  const serverUrlInput = document.getElementById('serverUrlInput');
+  const roomCodeInput = document.getElementById('roomCodeInput');
+  const onlineStatus = document.getElementById('onlineStatus');
+  const serverUrlWrap = document.getElementById('serverUrlWrap');
+  const onlineRoomsWrap = document.getElementById('onlineRoomsWrap');
+  const onlineRoomsList = document.getElementById('onlineRoomsList');
+  const copyInviteBtn = document.getElementById('copyInviteBtn');
+  const toggleCustomUrlBtn = document.getElementById('toggleCustomUrlBtn');
+  const olRoleHostBtn = document.getElementById('olRoleHostBtn');
+  const olRoleJoinBtn = document.getElementById('olRoleJoinBtn');
+  const hostOnlyOptions = document.getElementById('hostOnlyOptions');
+  const olSubFestivalBtn = document.getElementById('olSubFestivalBtn');
+  const olSubRoyaleBtn = document.getElementById('olSubRoyaleBtn');
+  const royaleRoundsRow = document.getElementById('royaleRoundsRow');
+  const roundOptBtns = Array.from(document.querySelectorAll('.round-opt-btn'));
+  const modeDesc = document.getElementById('modeDesc');
+  const roundPill = document.getElementById('roundPill');
+  const leaderboardBox = document.getElementById('leaderboard');
+
+  const scoreVal = document.getElementById('scoreVal');
+  const comboPill = document.getElementById('comboPill');
+  const energyWrap = document.getElementById('energyWrap');
+  const energyFill = document.getElementById('energyFill');
+  const maanjaFill = document.getElementById('maanjaFill');
+  const cutsVal = document.getElementById('cutsVal');
+  const timeVal = document.getElementById('timeVal');
+  const bestVal = document.getElementById('bestVal');
+  const windArrow = document.getElementById('windArrow');
+  const windSpeedTxt = document.getElementById('windSpeedTxt');
+  const activeEffects = document.getElementById('activeEffects');
+  const lbTitle = document.getElementById('lbTitle');
+  const goScoreLbl = document.getElementById('goScoreLbl');
+  const goBestLbl = document.getElementById('goBestLbl');
+  const goCutsLbl = document.getElementById('goCutsLbl');
+  const goComboLbl = document.getElementById('goComboLbl');
+  const lbRows = document.getElementById('lbRows');
+
+  const btnDash = document.getElementById('btnDash');
+  const btnSpeed = document.getElementById('btnSpeed');
+  const btnShield = document.getElementById('btnShield');
+  const kheenchBtn = document.getElementById('kheenchBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const muteBtn = document.getElementById('muteBtn');
+
+  // --- PERSISTENCE ---
+  let bestScore = 0;
+  try { bestScore = parseInt(localStorage.getItem('patangbaaz_best') || '0', 10) || 0; } catch (e) {}
+  let selectedKiteId = KITES[0].id;
+  try {
+    const savedKite = localStorage.getItem('patangbaaz_kite');
+    if (savedKite && KITES.some(k => k.id === savedKite)) selectedKiteId = savedKite;
+    const savedName = localStorage.getItem('patangbaaz_name');
+    if (savedName) playerNameInput.value = savedName;
+  } catch (e) {}
+
+  function saveBest(s) {
+    if (s > bestScore) {
+      bestScore = s;
+      try { localStorage.setItem('patangbaaz_best', String(bestScore)); } catch (e) {}
+    }
+    menuBest.textContent = 'Best: ' + bestScore;
+    bestVal.textContent = String(bestScore);
+  }
+  saveBest(bestScore);
+
+  let onlinePenchTotal = 0;
+  let onlinePenchStreak = 0;
+  let onlineKitesLost = 0;
+  try {
+    onlinePenchTotal = parseInt(localStorage.getItem('patangbaaz_online_pench') || '0', 10) || 0;
+    onlinePenchStreak = parseInt(localStorage.getItem('patangbaaz_online_streak') || '0', 10) || 0;
+    onlineKitesLost = parseInt(localStorage.getItem('patangbaaz_online_lost') || '0', 10) || 0;
+  } catch (e) {}
+
+  function saveOnlineCounters() {
+    try {
+      localStorage.setItem('patangbaaz_online_pench', String(onlinePenchTotal));
+      localStorage.setItem('patangbaaz_online_streak', String(onlinePenchStreak));
+      localStorage.setItem('patangbaaz_online_lost', String(onlineKitesLost));
+    } catch (e) {}
+
+  }
+  saveOnlineCounters();
+
+  function kiteSvg(k) {
+    return `<svg viewBox="0 0 40 46" fill="none">
+      <polygon points="20,3 35,17 20,31 5,17" fill="${k.primary}" stroke="${k.trim}" stroke-width="2"/>
+      <polygon points="20,3 35,17 20,17" fill="${k.secondary}" opacity="0.78"/>
+      <polygon points="20,11 26,17 20,23 14,17" fill="${k.accent}" opacity="0.82"/>
+      <line x1="20" y1="3" x2="20" y2="31" stroke="${k.trim}" stroke-width="1.3"/>
+      <path d="M5,17 Q20,10 35,17" stroke="${k.trim}" stroke-width="1.3" fill="none"/>
+      <polygon points="20,31 15,38 25,38" fill="${k.secondary}"/>
+      <path d="M20,38 Q16,42 22,45" stroke="${k.primary}" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  function renderKiteSelector() {
+    kiteGrid.innerHTML = '';
+    KITES.forEach(k => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'kite-option' + (k.id === selectedKiteId ? ' selected' : '');
+      btn.innerHTML = `${kiteSvg(k)}<span>${k.name.split(' ')[0]}</span>`;
+      btn.addEventListener('click', () => {
+        selectedKiteId = k.id;
+        try { localStorage.setItem('patangbaaz_kite', k.id); } catch (e) {}
+        renderKiteSelector();
+      });
+      kiteGrid.appendChild(btn);
+    });
+    const cur = KITES.find(k => k.id === selectedKiteId) || KITES[0];
+    ksName.textContent = cur.name;
+    ksOrigin.textContent = cur.origin;
+    ksSpeed.style.width = cur.statSpeed + '%';
+    ksSharp.style.width = cur.statSharp + '%';
+    ksGrip.style.width = cur.statGrip + '%';
+  }
+  renderKiteSelector();
+
+  // --- CANVAS SIZING ---
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // --- GAME STATE ---
+  let mode = 'menu';
+  let gameMode = 'festival'; // 'festival' | 'lastkite' | 'online'
+  let netWs = null;
+  let netSendTimer = 0;
+  let netMyId = null;
+  let onlineRole = 'host'; // 'host' | 'join'
+  let onlineSubMode = 'festival_fights'; // 'festival_fights' | 'kite_royale'
+  let royaleTotalRounds = 5;
+  let royaleCurrentRound = 1;
+  let royaleRoundActive = false;
+  let royaleMatchOver = false;
+  let onlineMyPoints = 0;
+  let royalePench = 0;
+  const remotePlayers = new Map();
+  const isHostedHttp = (location.protocol === 'http:' || location.protocol === 'https:');
+  let lastEffectsHtml = '';
+  let lastLbHtml = '';
+  let roomsPollTimer = null;
+
+  function escHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+  function sanitizeRoom(raw) {
+    return String(raw || 'JAIPUR').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12) || 'JAIPUR';
+  }
+  if (isHostedHttp && serverUrlWrap && toggleCustomUrlBtn) {
+    serverUrlWrap.classList.add('hidden-cloud');
+    toggleCustomUrlBtn.style.display = '';
+    const roomCol = roomCodeInput && roomCodeInput.parentElement;
+    if (roomCol) roomCol.style.gridColumn = '1 / -1';
+  }
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    serverUrlInput.value = `${wsProto}//${location.host}`;
+  } else {
+    serverUrlInput.value = 'ws://localhost:8080';
+  }
+  let lkRound = 0;
+  let lkNextTimer = 0;
+  let rafId = null;
+
+  const LAST_KITE_ROSTER = [
+    { name: 'Riya', title: 'Apprentice', persona: 'defensive', specId: 'gujarat', skill: 0.72, sharpMult: 0.88, speedMult: 0.88, isBoss: false },
+    { name: 'Kabir', title: 'Street Flyer', persona: 'aggressive', specId: 'lucknow', skill: 0.92, sharpMult: 0.98, speedMult: 0.96, isBoss: false },
+    { name: 'Ananya', title: 'Wind Weaver', persona: 'aggressive', specId: 'leheriya', skill: 1.12, sharpMult: 1.06, speedMult: 1.05, isBoss: false },
+    { name: 'USTAD Vikram', title: 'Rooftop Ace', persona: 'very_aggressive', specId: 'jaipur', skill: 1.32, sharpMult: 1.14, speedMult: 1.12, isBoss: false },
+    { name: 'USTAD Zoya', title: 'Maanja Master', persona: 'very_aggressive', specId: 'deccan', skill: 1.52, sharpMult: 1.24, speedMult: 1.18, isBoss: false },
+    { name: 'MAHARAJA', title: 'THE LAST KITE', persona: 'very_aggressive', specId: 'jaipur', skill: 1.88, sharpMult: 1.38, speedMult: 1.28, isBoss: true }
+  ];
+  let lastTs = 0;
+
+  const WORLD_W = 2400;
+  const WORLD_H = 1000;
+  const SKY_TOP = 175;
+  const SKY_FLOOR = 640; // Tight visible battle band — prevents blind low-diving!
+
+  const cam = { x: WORLD_W / 2, y: WORLD_H / 2 - 110, shake: 0, flash: 0 };
+
+  const wind = {
+    angle: 0.14,
+    targetAngle: 0.14,
+    speed: 48,
+    targetSpeed: 48,
+    timer: 4
+  };
+
+  let player = null;
+  let enemies = [];
+  let cutKites = [];
+  let powerups = [];
+  let particles = [];
+  let lightnings = [];
+  let birds = [];
+  let clouds = [];
+  let dustMotes = [];
+  let windStreaks = [];
+  let bgKites = [];
+  let floatingTexts = [];
+  let peinchSparks = [];
+  let peinchLocks = []; // Active locked curving string knots between dueling kites
+  let speedLines = [];
+
+  let score = 0;
+  let cuts = 0;
+  let elapsed = 0;
+  let combo = 0;
+  let maxCombo = 1;
+  let comboTimer = 0;
+  let energy = MAX_ENERGY;
+  let exhaustedLock = 0; // Brief stall when stamina bottoms out
+  let spoolAngle = 0;
+  let spoolShake = 0;
+  let calloutTimer = 0;
+  let spawnTimer = 1.6;
+  let powerupTimer = 3.2;
+  let inPeinchNow = false;
+
+  const keys = {};
+  let pointerActive = false;
+  let pointerX = W / 2;
+  let pointerY = H / 2;
+  let pointerDown = false;
+  let kheenchBtnHeld = false;
+
+  const ab = {
+    dash:   { cd: 0, active: 0 },
+    speed:  { cd: 0, active: 0 },
+    shield: { cd: 0, active: 0 }
+  };
+
+  function makeKite(opts) {
+    const kSpec = opts.spec || KITES[0];
+    const anchorX = opts.anchorX ?? opts.x;
+    const anchorY = SKY_FLOOR + 260;
+    const tail = [];
+    for (let i = 0; i < 12; i++) {
+      tail.push({ x: opts.x, y: opts.y + 22 + i * 7 });
+    }
+    return {
+      id: opts.id || ('k_' + Math.random().toString(36).slice(2, 8)),
+      isPlayer: !!opts.isPlayer,
+      name: opts.name || 'Flyer',
+      spec: kSpec,
+      x: opts.x,
+      y: opts.y,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      radius: 26,
+      anchorX,
+      anchorY,
+      tail,
+      pulling: false,
+      peinchHeat: 0, // 0..1 — at 1.0 the maanja snaps!
+      shieldTimer: 0,
+      invisTimer: 0,
+      magnetTimer: 0,
+      dashTimer: 0,
+      speedTimer: 0,
+      alive: true,
+      score: opts.score || 0,
+      aiState: 'hunt',
+      aiTimer: 0.8 + Math.random() * 1.4,
+      aiTargetX: opts.x,
+      aiTargetY: opts.y,
+      aiPersona: opts.aiPersona || 'defensive',
+      aiAbilityCd: opts.aiPersona === 'very_aggressive' ? (3.5 + Math.random() * 2.5) : (opts.aiPersona === 'aggressive' ? (5.5 + Math.random() * 3.0) : (6.5 + Math.random() * 3.5)),
+      aiSkill: opts.aiSkill ?? (opts.aiPersona === 'very_aggressive' ? 1.18 : (opts.aiPersona === 'aggressive' ? 0.96 : 0.78)),
+      aiStamina: MAX_ENERGY,
+      strafePhase: Math.random() * Math.PI * 2,
+      strafeFreq: 2.2 + Math.random() * 1.8,
+      strafeDir: Math.random() < 0.5 ? -1 : 1,
+      lateralTimer: 0.8 + Math.random() * 1.8,
+      launchTargetY: SKY_TOP + 35 + Math.random() * (SKY_FLOOR - SKY_TOP - 85),
+      preferredAlt: SKY_TOP + 40 + Math.random() * (SKY_FLOOR - SKY_TOP - 85),
+      altTimer: 2.0 + Math.random() * 3.0,
+      idleSpinPhase: Math.random() * Math.PI * 2,
+      launchTimer: opts.launchTimer || 0,
+      lockKnot: null,
+      lockNodeIdx: -1,
+      relockCooldown: 0,
+      homeLane: (Math.random() - 0.5) * 600,
+      stringNodes: Array.from({ length: 12 }, (_, i) => {
+        const t = i / 11;
+        return {
+          x: anchorX + (opts.x - anchorX) * t,
+          y: anchorY + (opts.y - anchorY) * t,
+          vx: 0,
+          vy: 0
+        };
+      })
+    };
+  }
+
+  function initAmbient() {
+    clouds = [];
+    for (let i = 0; i < 12; i++) {
+      clouds.push({
+        x: Math.random() * (W + 400) - 200,
+        y: 36 + Math.random() * (H * 0.52),
+        w: 110 + Math.random() * 160,
+        h: 28 + Math.random() * 28,
+        speed: 0.14 + Math.random() * 0.24,
+        alpha: 0.2 + Math.random() * 0.22
+      });
+    }
+    dustMotes = [];
+    for (let i = 0; i < 36; i++) {
+      dustMotes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 1.2 + Math.random() * 2.8,
+        alpha: 0.15 + Math.random() * 0.35,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    birds = [];
+    for (let i = 0; i < 16; i++) {
+      birds.push({
+        x: Math.random() * W,
+        y: 55 + Math.random() * (H * 0.5),
+        vx: 26 + Math.random() * 42,
+        phase: Math.random() * Math.PI * 2,
+        scale: 0.55 + Math.random() * 0.72
+      });
+    }
+    windStreaks = [];
+    for (let i = 0; i < 34; i++) {
+      windStreaks.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        len: 44 + Math.random() * 96,
+        alpha: 0.08 + Math.random() * 0.15
+      });
+    }
+    bgKites = [];
+    for (let i = 0; i < 12; i++) {
+      const k = KITES[i % KITES.length];
+      bgKites.push({
+        x: Math.random() * W,
+        y: 65 + Math.random() * (H * 0.48),
+        scale: 0.24 + Math.random() * 0.24,
+        spec: k,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+  initAmbient();
+
+  function pickWeightedPersona() {
+    const r = Math.random();
+    if (r < 0.50) return 'very_aggressive';
+    if (r < 0.85) return 'aggressive';
+    return 'defensive';
+  }
+
+  function spawnEnemy(forcedPersona = null) {
+    if (enemies.length >= 7) return;
+    const persona = forcedPersona || pickWeightedPersona();
+
+    const spec = KITES[Math.floor(Math.random() * KITES.length)];
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const base = player ? player.x : WORLD_W / 2;
+    const x = Math.max(180, Math.min(WORLD_W - 180, base + side * (280 + Math.random() * 440)));
+    // Ascend smoothly from the bottom rooftops instead of popping in mid-air!
+    const y = SKY_FLOOR + 210;
+    const name = AI_NAMES[Math.floor(Math.random() * AI_NAMES.length)];
+
+    const skillMap = {
+      defensive: 0.76 + Math.random() * 0.14,
+      aggressive: 0.96 + Math.random() * 0.14,
+      very_aggressive: 1.15 + Math.random() * 0.16
+    };
+    const isVery = persona === 'very_aggressive';
+    const isAgg = persona === 'aggressive';
+
+    enemies.push(makeKite({
+      x, y,
+      anchorX: x + (Math.random() - 0.5) * 180,
+      spec: isVery
+        ? { ...spec, sharp: spec.sharp * 1.06, speed: spec.speed * 1.05 }
+        : (isAgg ? { ...spec, sharp: spec.sharp * 1.02 } : spec),
+      name: isVery ? ('USTAD ' + name) : name,
+      score: Math.floor(Math.random() * (isVery ? 180 : 110)),
+      aiPersona: persona,
+      aiSkill: skillMap[persona],
+      launchTimer: 1.55
+    }));
+    const newest = enemies[enemies.length - 1];
+    if (newest) {
+      newest.vy = -290 - Math.random() * 60;
+      newest.vx = (Math.random() - 0.5) * 90;
+    }
+  }
+
+  function spawnLastKiteChallenger(roundIdx) {
+    const ch = LAST_KITE_ROSTER[roundIdx];
+    if (!ch) return;
+    const baseSpec = KITES.find(k => k.id === ch.specId) || KITES[0];
+    const spec = ch.isBoss
+      ? {
+          ...baseSpec,
+          name: 'Royal Patang',
+          primary: '#991b1b',
+          secondary: '#facc15',
+          accent: '#fef08a',
+          trim: '#fde047',
+          sharp: baseSpec.sharp * ch.sharpMult,
+          speed: baseSpec.speed * ch.speedMult,
+          grip: 1.35
+        }
+      : { ...baseSpec, sharp: baseSpec.sharp * ch.sharpMult, speed: baseSpec.speed * ch.speedMult };
+
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const x = Math.max(220, Math.min(WORLD_W - 220, (player ? player.x : WORLD_W / 2) + side * 260));
+    const y = SKY_FLOOR + 210;
+    const kite = makeKite({
+      x, y,
+      anchorX: x,
+      spec,
+      name: ch.isBoss ? ('👑 ' + ch.name) : ch.name,
+      score: roundIdx * 200,
+      aiPersona: ch.persona,
+      aiSkill: ch.skill,
+      launchTimer: 1.5
+    });
+    kite.isBoss = !!ch.isBoss;
+    kite.vy = -310;
+    kite.vx = -side * 70;
+    kite.aiAbilityCd = ch.isBoss ? 1.4 : (ch.persona === 'very_aggressive' ? 2.8 : 5.0);
+    enemies = [kite];
+
+    if (ch.isBoss) {
+      showCallout('👑 FINAL DUEL: MAHARAJA!', '#fde047', 2.0);
+      cam.shake = 10;
+      sfx.playThunder();
+    } else {
+      showCallout(`ROUND ${roundIdx + 1}: ${ch.name}`, '#ffe066', 1.65);
+      sfx.playWhoosh(1.2);
+    }
+  }
+
+  function spawnPowerup(forcedType) {
+    if (powerups.length >= 9) return;
+    const types = ['energy', 'energy', 'energy', 'energy', 'energy', 'energy', 'adrishya', 'adrishya', 'aakarshan', 'aakarshan', 'aakarshan', 'vajra'];
+    const type = forcedType || types[Math.floor(Math.random() * types.length)];
+    const base = player ? player.x : WORLD_W / 2;
+    const baseY = player ? player.y : WORLD_H / 2;
+    const x = Math.max(160, Math.min(WORLD_W - 160, base + (Math.random() - 0.5) * 860));
+    const y = Math.max(SKY_TOP + 35, Math.min(SKY_FLOOR - 45, baseY + (Math.random() - 0.5) * 260));
+    powerups.push({
+      id: 'p_' + Math.random().toString(36).slice(2, 8),
+      type,
+      x, y,
+      r: type === 'energy' ? 14 : 20,
+      bob: Math.random() * Math.PI * 2,
+      life: 22
+    });
+  }
+
+  function resetMatch() {
+    const kSpec = KITES.find(k => k.id === selectedKiteId) || KITES[0];
+    const pName = (playerNameInput.value || 'Patangbaaz').trim().slice(0, 16) || 'Patangbaaz';
+    try { localStorage.setItem('patangbaaz_name', pName); } catch (e) {}
+
+    player = makeKite({
+      id: 'player',
+      isPlayer: true,
+      name: pName,
+      spec: kSpec,
+      x: WORLD_W / 2,
+      y: WORLD_H / 2 + 20,
+      anchorX: WORLD_W / 2
+    });
+    cam.x = player.x;
+    cam.y = player.y - 50;
+    cam.shake = 0;
+    cam.flash = 0;
+
+    enemies = [];
+    cutKites = [];
+    powerups = [];
+    particles = [];
+    lightnings = [];
+    floatingTexts = [];
+    peinchSparks = [];
+    peinchLocks = [];
+    speedLines = [];
+
+    score = 0;
+    cuts = 0;
+    elapsed = 0;
+    combo = 0;
+    maxCombo = 1;
+    comboTimer = 0;
+    energy = MAX_ENERGY;
+    exhaustedLock = 0;
+    spoolAngle = 0;
+    spoolShake = 0;
+    inPeinchNow = false;
+    ab.dash = { cd: 0, active: 0 };
+    ab.speed = { cd: 0, active: 0 };
+    ab.shield = { cd: 0, active: 0 };
+
+    wind.angle = (Math.random() - 0.5) * 0.9;
+    wind.targetAngle = wind.angle;
+    wind.speed = 46 + Math.random() * 34;
+    wind.targetSpeed = wind.speed;
+    wind.timer = 4;
+
+    lkRound = 0;
+    lkNextTimer = 0;
+    if (gameMode === 'lastkite') {
+      roundPill.classList.add('show');
+      leaderboardBox.style.display = 'none';
+      spawnLastKiteChallenger(0);
+    } else if (gameMode === 'online') {
+      roundPill.textContent = `ONLINE • ${remotePlayers.size + 1} IN ROOM`;
+      roundPill.classList.add('show');
+      leaderboardBox.style.display = '';
+      enemies = [];
+    } else {
+      roundPill.classList.remove('show');
+      leaderboardBox.style.display = '';
+      spawnEnemy('very_aggressive');
+      spawnEnemy('very_aggressive');
+      spawnEnemy('aggressive');
+      spawnEnemy('defensive');
+    }
+    spawnPowerup('adrishya');
+    spawnPowerup('aakarshan');
+    for (let i = 0; i < 3; i++) spawnPowerup('energy');
+
+    updateHUD();
+  }
+
+  function closeNet() {
+    if (netWs) {
+      try { netWs.close(); } catch (e) {}
+      netWs = null;
+    }
+    remotePlayers.clear();
+    netMyId = null;
+  }
+
+  function connectOnlineAndStart() {
+    closeNet();
+    const rawUrl = (serverUrlInput.value || '').trim();
+    const room = sanitizeRoom(roomCodeInput.value);
+    roomCodeInput.value = room;
+    const pName = (playerNameInput.value || 'Patangbaaz').trim().slice(0, 16) || 'Patangbaaz';
+    if (!rawUrl || (!rawUrl.startsWith('ws://') && !rawUrl.startsWith('wss://'))) {
+      onlineStatus.className = 'online-status err';
+      onlineStatus.textContent = 'Enter a valid ws:// or wss:// server URL.';
+      return;
+    }
+    onlineStatus.className = 'online-status';
+    onlineStatus.textContent = `Connecting to cloud server (${room}) — may take ~30s if waking up...`;
+    try {
+      const ws = new WebSocket(rawUrl);
+      netWs = ws;
+      ws.addEventListener('open', () => {
+        onlineStatus.className = 'online-status';
+        onlineStatus.textContent = onlineRole === 'host'
+          ? `Checking room ${room} to host...`
+          : `Joining room ${room}...`;
+        royaleCurrentRound = 1;
+        royaleRoundActive = false;
+        royaleMatchOver = false;
+        onlineMyPoints = 0;
+        royalePench = 0;
+        ws.send(JSON.stringify({
+          type: 'join',
+          role: onlineRole,
+          room,
+          name: pName,
+          kiteId: selectedKiteId,
+          onlineMode: onlineSubMode,
+          totalRounds: royaleTotalRounds,
+          pench: onlinePenchTotal,
+          streak: onlinePenchStreak,
+          lost: onlineKitesLost
+        }));
+      });
+      ws.addEventListener('message', (ev) => {
+        let msg = null;
+        try { msg = JSON.parse(ev.data); } catch (e) { return; }
+        if (!msg) return;
+        if (msg.type === 'welcome') {
+          netMyId = msg.id;
+        } else if (msg.type === 'host_exists') {
+          onlineStatus.className = 'online-status err';
+          onlineStatus.textContent = msg.message || 'Server already hosted, please use the Join option.';
+          if (msg.onlineMode) onlineSubMode = msg.onlineMode;
+          setOnlineRole('join', true);
+          closeNet();
+          return;
+        } else if (msg.type === 'joined') {
+          if (msg.onlineMode) onlineSubMode = msg.onlineMode;
+          if (typeof msg.currentRound === 'number') royaleCurrentRound = msg.currentRound;
+          if (typeof msg.totalRounds === 'number') royaleTotalRounds = msg.totalRounds;
+          royaleRoundActive = !!msg.roundActive;
+          royaleMatchOver = !!msg.matchOver;
+          onlineStatus.className = 'online-status ok';
+          onlineStatus.textContent = `Connected! In room ${room}.`;
+          resetMatch();
+          enemies = [];
+          mode = 'playing';
+          menuOverlay.classList.add('hidden');
+          pauseOverlay.classList.add('hidden');
+          gameOverOverlay.classList.add('hidden');
+          hud.classList.remove('hidden');
+          dangerVignette.style.opacity = '0';
+          roundPill.textContent = onlineSubMode === 'kite_royale'
+            ? `KITE ROYALE • ROUND ${royaleCurrentRound} / ${royaleTotalRounds}`
+            : `FESTIVAL FIGHTS • ROOM ${room}`;
+          roundPill.classList.add('show');
+          leaderboardBox.style.display = '';
+          if (player && typeof msg.x === 'number' && typeof msg.y === 'number') {
+            player.x = msg.x;
+            player.y = msg.y;
+            player.anchorX = msg.x;
+            cam.x = Math.max(W * 0.5, Math.min(WORLD_W - W * 0.5, player.x));
+          }
+          if (player && msg.alive === false) {
+            player.alive = false;
+            showCallout('SPECTATING • NEXT ROUND SOON', '#fde68a', 2.2);
+          } else {
+            showCallout(onlineSubMode === 'kite_royale' ? `KITE ROYALE • ${room}` : `ROOM ${room}`, '#67e8f9', 1.3);
+          }
+        } else if (msg.type === 'royale_round_start') {
+          royaleCurrentRound = msg.round || 1;
+          royaleTotalRounds = msg.totalRounds || royaleTotalRounds;
+          royaleRoundActive = true;
+          royaleMatchOver = false;
+          cutKites = [];
+          energy = MAX_ENERGY;
+          exhaustedLock = 0;
+          if (player) {
+            const sp = msg.spawns && msg.spawns[netMyId];
+            if (sp) {
+              player.x = sp.x;
+              player.y = sp.y;
+              player.anchorX = sp.x;
+              cam.x = Math.max(W * 0.5, Math.min(WORLD_W - W * 0.5, player.x));
+            }
+            player.vx = 0;
+            player.vy = 0;
+            player.angle = 0;
+            player.peinchHeat = 0;
+            player.pulling = false;
+            player.shieldTimer = 0;
+            player.invisTimer = 0;
+            player.dashTimer = 0;
+            player.speedTimer = 0;
+            player.alive = true;
+          }
+          mode = 'playing';
+          pauseOverlay.classList.add('hidden');
+          gameOverOverlay.classList.add('hidden');
+          hud.classList.remove('hidden');
+          dangerVignette.style.opacity = '0';
+          showCallout(`ROUND ${royaleCurrentRound} / ${royaleTotalRounds} — FIGHT!`, '#fbbf24', 1.6);
+        } else if (msg.type === 'royale_round_end') {
+          royaleRoundActive = false;
+          if (msg.winnerName) {
+            showCallout(`👑 ${msg.winnerName} WINS R${msg.round}! (+1 PT)`, '#fde047', 2.6);
+            sfx.playCut(true);
+          } else {
+            showCallout(`ROUND ${msg.round} DRAW!`, '#cbd5e1', 2.2);
+          }
+        } else if (msg.type === 'royale_match_end') {
+          royaleRoundActive = false;
+          royaleMatchOver = true;
+          const standings = Array.isArray(msg.standings) ? msg.standings : [];
+          const champ = standings[0];
+          const me = standings.find(s => s.id === netMyId);
+          document.getElementById('goTitle').textContent = champ && champ.id === netMyId ? '👑 ROYALE CHAMPION!' : 'MATCH OVER';
+          document.getElementById('goSubtitle').textContent = champ
+            ? `${champ.name} won Kite Royale (${champ.points} pts, ${champ.pench} peinch) across ${msg.totalRounds || royaleTotalRounds} rounds.`
+            : 'Kite Royale match completed.';
+          document.getElementById('goScore').textContent = me ? String(me.points) : String(onlineMyPoints);
+          document.getElementById('goBest').textContent = champ ? String(champ.points) : '0';
+          document.getElementById('goCuts').textContent = me ? String(me.pench) : String(royalePench);
+          document.getElementById('goCombo').textContent = `${msg.totalRounds || royaleTotalRounds}R`;
+          if (goScoreLbl) goScoreLbl.textContent = 'Your Points';
+          if (goBestLbl) goBestLbl.textContent = 'Winning Pts';
+          if (goCutsLbl) goCutsLbl.textContent = 'Your Peinch';
+          if (goComboLbl) goComboLbl.textContent = 'Rounds';
+          sfx.playShield();
+          mode = 'gameover';
+          hud.classList.add('hidden');
+          pauseOverlay.classList.add('hidden');
+          dangerVignette.style.opacity = '0';
+          gameOverOverlay.classList.remove('hidden');
+        } else if (msg.type === 'vajra') {
+          if (msg.victimId === netMyId && player && player.alive) {
+            sfx.playThunder();
+            cam.flash = 0.65;
+            cam.shake = 14;
+            lightnings.push({ x1: player.x + (Math.random() - 0.5) * 90, y1: player.y - 420, x2: player.x, y2: player.y, life: 0.45 });
+            if (player.shieldTimer > 0) {
+              player.shieldTimer = 0;
+              burstParticles(player.x, player.y, '#38bdf8', 18, 210);
+              addFloatingText(player.x, player.y - 36, 'KAWACH BLOCKED VAJRA!', '#67e8f9', 16);
+            } else {
+              const dmg = Number(msg.damage) || 0.45;
+              player.peinchHeat = Math.min(1.0, player.peinchHeat + dmg);
+              burstParticles(player.x, player.y, '#facc15', 16, 180);
+              addFloatingText(player.x, player.y - 36, `VAJRA -${Math.round(dmg * 100)}%`, '#f87171', 18);
+              if (player.peinchHeat >= 1.0) {
+                if (netWs && netWs.readyState === 1) {
+                  netWs.send(JSON.stringify({ type: 'cut', victimId: netMyId, killerId: msg.attackerId, killerName: msg.attackerName }));
+                }
+                triggerPlayerCut(msg.attackerName || 'Opponent');
+              }
+            }
+          } else {
+            const v = remotePlayers.get(msg.victimId);
+            if (v) {
+              sfx.playThunder();
+              lightnings.push({ x1: v.x + (Math.random() - 0.5) * 90, y1: v.y - 420, x2: v.x, y2: v.y, life: 0.45 });
+              burstParticles(v.x, v.y, '#facc15', 14, 170);
+            }
+          }
+        } else if (msg.type === 'state') {
+          if (msg.onlineMode) onlineSubMode = msg.onlineMode;
+          if (typeof msg.currentRound === 'number') royaleCurrentRound = msg.currentRound;
+          if (typeof msg.totalRounds === 'number') royaleTotalRounds = msg.totalRounds;
+          if (typeof msg.roundActive === 'boolean') royaleRoundActive = msg.roundActive;
+          if (typeof msg.matchOver === 'boolean') royaleMatchOver = msg.matchOver;
+          if (msg.wind) {
+            wind.targetAngle = msg.wind.angle;
+            wind.targetSpeed = msg.wind.speed;
+          }
+          const seen = new Set();
+          (msg.players || []).forEach(rp => {
+            if (rp.id === netMyId) {
+              if (typeof rp.points === 'number') onlineMyPoints = rp.points;
+              if (onlineSubMode === 'kite_royale') {
+                if (typeof rp.pench === 'number') royalePench = rp.pench;
+              } else {
+                let changed = false;
+                if (typeof rp.pench === 'number' && rp.pench !== onlinePenchTotal) { onlinePenchTotal = rp.pench; changed = true; }
+                if (typeof rp.streak === 'number' && rp.streak !== onlinePenchStreak) { onlinePenchStreak = rp.streak; changed = true; }
+                if (typeof rp.lost === 'number' && rp.lost !== onlineKitesLost) { onlineKitesLost = rp.lost; changed = true; }
+                if (changed) saveOnlineCounters();
+              }
+              return;
+            }
+            seen.add(rp.id);
+            let k = remotePlayers.get(rp.id);
+            if (!k) {
+              const spec = KITES.find(x => x.id === rp.kiteId) || KITES[0];
+              k = makeKite({ id: rp.id, name: rp.name, spec, x: rp.x, y: rp.y, anchorX: rp.anchorX || rp.x });
+              remotePlayers.set(rp.id, k);
+            }
+            k.netX = rp.x;
+            k.netY = rp.y;
+            k.netAngle = rp.angle || 0;
+            k.vx = rp.vx || 0;
+            k.vy = rp.vy || 0;
+            k.anchorX = rp.anchorX || rp.x;
+            // Snap only on huge teleports (e.g. round respawn)
+            if (Math.hypot(rp.x - k.x, rp.y - k.y) > 260) {
+              k.x = rp.x;
+              k.y = rp.y;
+              k.angle = k.netAngle;
+            }
+            k.pulling = !!rp.pulling;
+            k.shieldTimer = rp.shield ? 1 : 0;
+            k.invisTimer = rp.invis ? 1 : 0;
+            k.dashTimer = rp.dash ? 0.2 : 0;
+            k.peinchHeat = rp.peinchHeat || 0;
+            k.score = rp.score || 0;
+            k.points = rp.points || 0;
+            k.pench = rp.pench || 0;
+            k.streak = rp.streak || 0;
+            k.lost = rp.lost || 0;
+            k.alive = rp.alive !== false;
+          });
+          for (const id of Array.from(remotePlayers.keys())) {
+            if (!seen.has(id)) remotePlayers.delete(id);
+          }
+          enemies = Array.from(remotePlayers.values());
+        } else if (msg.type === 'cut') {
+          if (msg.victimId === netMyId) {
+            triggerPlayerCut(msg.killerName || 'Opponent');
+          } else {
+            const v = remotePlayers.get(msg.victimId);
+            if (v) {
+              if (msg.killerId === netMyId) {
+                cuts += 1;
+                combo += 1;
+                if (onlineSubMode === 'kite_royale') {
+                  royalePench += 1;
+                } else {
+                  onlinePenchTotal += 1;
+                  onlinePenchStreak += 1;
+                  saveOnlineCounters();
+                }
+                comboTimer = 5.5;
+                if (combo > maxCombo) maxCombo = combo;
+                const pts = 150 * combo;
+                score += pts;
+                energy = Math.min(MAX_ENERGY, energy + 25);
+                addFloatingText(v.x, v.y - 26, `+${pts}`, '#ffe066', 25);
+                showCallout('WOH KAATA!', '#ffe066', 1.2);
+                sfx.playCut(true);
+              }
+              burstParticles(v.x, v.y, v.spec.primary, 18, 200);
+            }
+          }
+        }
+      });
+      ws.addEventListener('error', () => {
+        onlineStatus.className = 'online-status err';
+        onlineStatus.textContent = 'Could not reach server. If hosted on Render Free, wait ~30s and retry.';
+      });
+      ws.addEventListener('close', () => {
+        if (mode === 'playing' && gameMode === 'online') {
+          addFloatingText(player ? player.x : WORLD_W / 2, player ? player.y - 36 : 300, 'DISCONNECTED', '#fca5a5', 16);
+        }
+      });
+    } catch (e) {
+      onlineStatus.className = 'online-status err';
+      onlineStatus.textContent = 'Connection blocked in this preview. Run the downloaded zip locally to play online.';
+    }
+  }
+
+  function startGame() {
+    sfx.init();
+    if (gameMode === 'online') {
+      connectOnlineAndStart();
+      return;
+    }
+    closeNet();
+    resetMatch();
+    mode = 'playing';
+    menuOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    gameOverOverlay.classList.add('hidden');
+    hud.classList.remove('hidden');
+    dangerVignette.style.opacity = '0';
+    showCallout('PATANGBAAZI SHURU!', '#ffe066', 1.25);
+  }
+
+  function showCallout(text, color = '#ffe066', dur = 1.1) {
+    calloutToast.textContent = text;
+    calloutToast.style.color = color;
+    calloutToast.classList.add('show');
+    calloutTimer = dur;
+  }
+
+  function addFloatingText(x, y, text, color = '#fff', size = 20) {
+    floatingTexts.push({ x, y, text, color, size, life: 1.05, maxLife: 1.05 });
+  }
+
+  function burstParticles(x, y, color, count = 12, speed = 155) {
+    if (particles.length > 220) particles.splice(0, particles.length - 180);
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (0.35 + Math.random() * 0.85) * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        r: 2 + Math.random() * 3.8,
+        color,
+        life: 0.38 + Math.random() * 0.42,
+        maxLife: 0.8
+      });
+    }
+  }
+
+  // --- ABILITIES ---
+  function triggerAbility(type) {
+    if (mode !== 'playing' || !player || !player.alive) return;
+    sfx.init();
+    const cfg = ABILITY_CFG[type];
+    const st = ab[type];
+    if (st.cd > 0 || energy < cfg.cost) {
+      addFloatingText(player.x, player.y - 36, st.cd > 0 ? 'Cooling Down' : 'Low Stamina!', '#fca5a5', 14);
+      return;
+    }
+    energy = Math.max(0, energy - cfg.cost);
+    st.cd = cfg.cooldown;
+    st.active = cfg.duration;
+
+    if (type === 'dash') {
+      player.dashTimer = cfg.duration;
+      const dirX = Math.hypot(player.vx, player.vy) > 15 ? player.vx : Math.sin(player.angle);
+      const dirY = Math.hypot(player.vx, player.vy) > 15 ? player.vy : -Math.cos(player.angle);
+      const len = Math.hypot(dirX, dirY) || 1;
+      player.vx = (dirX / len) * 780;
+      player.vy = (dirY / len) * 780;
+      sfx.playWhoosh(1.5);
+      burstParticles(player.x, player.y, '#4ade80', 16, 200);
+      addFloatingText(player.x, player.y - 38, 'DASH!', '#4ade80', 19);
+    } else if (type === 'speed') {
+      player.speedTimer = cfg.duration;
+      sfx.playWhoosh(1.0);
+      burstParticles(player.x, player.y, '#ff8f33', 16, 170);
+      addFloatingText(player.x, player.y - 38, 'WIND BOOST!', '#ffb366', 19);
+    } else if (type === 'shield') {
+      player.shieldTimer = cfg.duration;
+      player.peinchHeat = Math.max(0, player.peinchHeat - 0.35);
+      sfx.playShield();
+      burstParticles(player.x, player.y, '#38bdf8', 20, 165);
+      addFloatingText(player.x, player.y - 38, 'KAWACH!', '#67e8f9', 19);
+    }
+  }
+
+  function applyPowerup(p, collector) {
+    if (collector.isPlayer) {
+      sfx.playPickup();
+      if (p.type === 'energy') {
+        energy = Math.min(MAX_ENERGY, energy + 34);
+        exhaustedLock = 0;
+        score += 15;
+        burstParticles(p.x, p.y, '#22d3ee', 12, 130);
+        addFloatingText(p.x, p.y - 16, '+STAMINA', '#67e8f9', 15);
+      } else if (p.type === 'vajra') {
+        energy = Math.min(MAX_ENERGY, energy + 20);
+        score += 45;
+        sfx.playThunder();
+        cam.flash = 0.78;
+        cam.shake = 16;
+        let target = null;
+        let bestDist = Infinity;
+        enemies.forEach(e => {
+          if (!e.alive) return;
+          const d = Math.hypot(e.x - player.x, e.y - player.y);
+          if (d < bestDist) { bestDist = d; target = e; }
+        });
+        if (target) {
+          lightnings.push({ x1: target.x + (Math.random() - 0.5) * 140, y1: target.y - 440, x2: target.x, y2: target.y, life: 0.48 });
+          if (gameMode === 'online' && netWs && netWs.readyState === 1) {
+            netWs.send(JSON.stringify({ type: 'vajra', victimId: target.id, damage: 0.45 }));
+            addFloatingText(target.x, target.y - 32, 'ZAPPED! -45%', '#fde047', 19);
+            burstParticles(target.x, target.y, '#facc15', 18, 200);
+          } else if (target.shieldTimer > 0) {
+            target.shieldTimer = 0;
+            burstParticles(target.x, target.y, '#38bdf8', 18, 220);
+            addFloatingText(target.x, target.y - 32, 'BLOCKED!', '#67e8f9', 20);
+          } else {
+            target.peinchHeat = Math.min(1.0, target.peinchHeat + 0.55);
+            burstParticles(target.x, target.y, '#facc15', 18, 200);
+            addFloatingText(target.x, target.y - 32, 'VAJRA -55%', '#fde047', 19);
+            if (target.peinchHeat >= 1.0) {
+              cutEnemy(target, 'VAJRA STRIKE!');
+            }
+          }
+        }
+        showCallout('⚡ VAJRA SHAKTI!', '#ffe066', 1.2);
+      } else if (p.type === 'adrishya') {
+        player.invisTimer = 5.5;
+        energy = Math.min(MAX_ENERGY, energy + 18);
+        score += 30;
+        burstParticles(p.x, p.y, '#f1f5f9', 18, 140);
+        showCallout('👻 ADRISHYA PATANG!', '#e2e8f0', 1.2);
+      } else if (p.type === 'aakarshan') {
+        player.magnetTimer = 7.0;
+        energy = Math.min(MAX_ENERGY, energy + 18);
+        score += 30;
+        burstParticles(p.x, p.y, '#60a5fa', 18, 150);
+        showCallout('🧲 AAKARSHAN!', '#93c5fd', 1.2);
+      }
+    } else {
+      // AI grabbed a power-up!
+      collector.aiStamina = MAX_ENERGY;
+      collector.score += 30;
+      if (p.type === 'vajra' && player && player.alive) {
+        sfx.playThunder();
+        cam.flash = 0.6;
+        cam.shake = 14;
+        lightnings.push({ x1: player.x + (Math.random() - 0.5) * 100, y1: player.y - 420, x2: player.x, y2: player.y, life: 0.45 });
+        if (player.shieldTimer > 0) {
+          player.shieldTimer = 0;
+          addFloatingText(player.x, player.y - 36, 'KAWACH BLOCKED VAJRA!', '#67e8f9', 17);
+        } else {
+          player.peinchHeat += 0.58;
+          addFloatingText(player.x, player.y - 36, 'ZAPPED BY ' + collector.name + '!', '#fca5a5', 17);
+        }
+      } else if (p.type === 'adrishya') {
+        collector.invisTimer = 3.5;
+      } else if (p.type === 'aakarshan') {
+        collector.magnetTimer = 4.5;
+      }
+    }
+  }
+
+  function segIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
+    const d = (dx - cx) * (ay - by) - (ax - bx) * (dy - cy);
+    if (Math.abs(d) < 1e-6) return null;
+    const t = ((cy - dy) * (ax - cx) + (dx - cx) * (ay - cy)) / d;
+    const u = ((ay - by) * (ax - cx) + (bx - ax) * (ay - cy)) / d;
+    if (t > 0.03 && t < 0.97 && u > 0.03 && u < 0.97) {
+      return { x: ax + t * (bx - ax), y: ay + t * (by - ay), t, u };
+    }
+    return null;
+  }
+
+  function cutEnemy(e, reason = 'WOH KAATA!', byPlayer = true) {
+    if (!e.alive) return;
+    e.alive = false;
+    if (byPlayer) {
+      cuts += 1;
+      combo += 1;
+      if (gameMode === 'online') {
+        if (onlineSubMode === 'kite_royale') {
+          royalePench += 1;
+        } else {
+          onlinePenchTotal += 1;
+          onlinePenchStreak += 1;
+          saveOnlineCounters();
+        }
+      }
+      comboTimer = 5.5;
+      if (combo > maxCombo) maxCombo = combo;
+      const isAce = e.aiPersona === 'very_aggressive';
+      const pts = (isAce ? 160 : (e.aiPersona === 'aggressive' ? 120 : 90)) * combo;
+      score += pts;
+      energy = Math.min(MAX_ENERGY, energy + (isAce ? 32 : 24));
+      if (player) player.peinchHeat = Math.max(0, player.peinchHeat - 0.35);
+      cam.shake = Math.max(cam.shake, 10);
+      sfx.playCut(true);
+      addFloatingText(e.x, e.y - 26, `+${pts}`, '#ffe066', 25);
+      showCallout(combo >= 2 ? `${reason} x${combo}` : reason, '#ffe066', 1.2);
+    }
+    burstParticles(e.x, e.y, e.spec.primary, 20, 210);
+    burstParticles(e.x, e.y, '#ffe066', 12, 160);
+    cutKites.push({
+      spec: e.spec,
+      x: e.x, y: e.y,
+      vx: Math.cos(wind.angle) * (wind.speed * 1.7) + (Math.random() - 0.5) * 90,
+      vy: -25 + Math.random() * 60,
+      angle: e.angle,
+      spin: (Math.random() < 0.5 ? -1 : 1) * (3.5 + Math.random() * 3.5),
+      tail: e.tail.map(pt => ({ ...pt })),
+      life: 4.5
+    });
+  }
+
+  function triggerPlayerCut(killerName) {
+    if (!player || !player.alive) return;
+    player.alive = false;
+    cam.shake = 20;
+    dangerVignette.style.opacity = '0.85';
+    sfx.playCut(false);
+    burstParticles(player.x, player.y, player.spec.primary, 28, 240);
+    burstParticles(player.x, player.y, '#fca5a5', 14, 180);
+    cutKites.push({
+      spec: player.spec,
+      x: player.x, y: player.y,
+      vx: Math.cos(wind.angle) * (wind.speed * 1.9),
+      vy: 35,
+      angle: player.angle,
+      spin: 5.0,
+      tail: player.tail.map(pt => ({ ...pt })),
+      life: 5
+    });
+
+    if (gameMode === 'online' && onlineSubMode === 'kite_royale') {
+      showCallout(`CUT BY ${killerName.toUpperCase()} — SPECTATING`, '#fca5a5', 2.4);
+      setTimeout(() => { dangerVignette.style.opacity = '0'; }, 650);
+      return;
+    }
+
+    if (gameMode === 'online') {
+      onlineKitesLost += 1;
+      onlinePenchStreak = 0;
+      saveOnlineCounters();
+    }
+
+    if (goScoreLbl) goScoreLbl.textContent = 'Final Score';
+    if (goBestLbl) goBestLbl.textContent = 'Best Score';
+    if (goCutsLbl) goCutsLbl.textContent = 'Kites Cut';
+    if (goComboLbl) goComboLbl.textContent = 'Max Combo';
+
+    const finalScore = Math.floor(score);
+    saveBest(finalScore);
+    document.getElementById('goTitle').textContent = 'WOH KAATA!';
+    document.getElementById('goSubtitle').textContent = `Out-duelled by ${killerName} over the Jaipur skyline.`;
+    document.getElementById('goScore').textContent = String(finalScore);
+    document.getElementById('goBest').textContent = String(bestScore);
+    document.getElementById('goCuts').textContent = String(cuts);
+    document.getElementById('goCombo').textContent = 'x' + maxCombo;
+
+
+    setTimeout(() => {
+      if (mode === 'playing' || (mode === 'paused' && gameMode === 'online')) {
+        mode = 'gameover';
+        hud.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        dangerVignette.style.opacity = '0';
+        gameOverOverlay.classList.remove('hidden');
+      }
+    }, 760);
+  }
+
+  function updateTail(k, windX, windY, dt) {
+    const baseLen = 7.4;
+    k.tail[0].x = k.x - Math.sin(k.angle) * 26;
+    k.tail[0].y = k.y + Math.cos(k.angle) * 26;
+    for (let i = 1; i < k.tail.length; i++) {
+      const prev = k.tail[i - 1];
+      const cur = k.tail[i];
+      cur.x += windX * 0.34 * dt;
+      cur.y += (windY * 0.2 + 60) * dt;
+      const dx = cur.x - prev.x;
+      const dy = cur.y - prev.y;
+      const d = Math.hypot(dx, dy) || 1;
+      cur.x = prev.x + (dx / d) * baseLen;
+      cur.y = prev.y + (dy / d) * baseLen;
+    }
+  }
+
+  // Real multi-node spring/catenary maanja thread simulation
+  function updateStringPhysics(k, windX, windY, dt) {
+    const nodes = k.stringNodes;
+    if (!nodes || nodes.length < 2) return;
+    const n = nodes.length;
+    const ax = k.anchorX;
+    const ay = SKY_FLOOR + 260;
+
+    // Pin endpoints: bottom = charkhi, top = kite
+    nodes[0].x = ax; nodes[0].y = ay;
+    nodes[n - 1].x = k.x; nodes[n - 1].y = k.y;
+
+    const totalDist = Math.hypot(k.x - ax, k.y - ay);
+    // Keep natural upward kite tension even while staying still (no limp droop!)
+    const slackMult = k.pulling ? 1.002 : 1.018;
+    const restLen = (totalDist * slackMult) / (n - 1);
+    const gravity = k.pulling ? 14 : 68;
+    const windPush = k.pulling ? 0.28 : 0.85;
+    const damping = k.pulling ? 0.82 : 0.86;
+
+    // Apply forces to internal nodes
+    for (let i = 1; i < n - 1; i++) {
+      const nd = nodes[i];
+      // If locked at this knot index, smoothly pin to shared friction knot
+      if (k.lockKnot && i === k.lockNodeIdx) {
+        nd.x += (k.lockKnot.x - nd.x) * Math.min(1, dt * 18);
+        nd.y += (k.lockKnot.y - nd.y) * Math.min(1, dt * 18);
+        nd.vx = 0; nd.vy = 0;
+        continue;
+      }
+      // Subtle high-frequency guitar-string vibration when pulling under tension
+      const vib = (k.pulling && k.peinchHeat > 0.08) ? Math.sin(performance.now() * 0.085 + i * 1.4) * (18 + k.peinchHeat * 55) : 0;
+      nd.vx += (windX * windPush + vib) * dt;
+      nd.vy += (windY * windPush * 0.45 + gravity) * dt;
+      nd.vx *= Math.pow(damping, dt * 60);
+      nd.vy *= Math.pow(damping, dt * 60);
+      nd.x += nd.vx * dt;
+      nd.y += nd.vy * dt;
+    }
+
+    // Distance constraint relaxation passes (stiffer when KHEENCH is held!)
+    const iters = k.pulling ? 8 : 6;
+    for (let it = 0; it < iters; it++) {
+      nodes[0].x = ax; nodes[0].y = ay;
+      nodes[n - 1].x = k.x; nodes[n - 1].y = k.y;
+      for (let i = 0; i < n - 1; i++) {
+        const p1 = nodes[i];
+        const p2 = nodes[i + 1];
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const diff = (d - restLen) / d;
+        const fix1 = (i === 0) || (k.lockKnot && i === k.lockNodeIdx);
+        const fix2 = (i + 1 === n - 1) || (k.lockKnot && i + 1 === k.lockNodeIdx);
+        if (!fix1 && !fix2) {
+          p1.x += dx * diff * 0.5;
+          p1.y += dy * diff * 0.5;
+          p2.x -= dx * diff * 0.5;
+          p2.y -= dy * diff * 0.5;
+        } else if (!fix1 && fix2) {
+          p1.x += dx * diff;
+          p1.y += dy * diff;
+        } else if (fix1 && !fix2) {
+          p2.x -= dx * diff;
+          p2.y -= dy * diff;
+        }
+      }
+    }
+  }
+
+  function update(dt) {
+    wind.timer -= dt;
+    if (wind.timer <= 0) {
+      wind.timer = 3.8 + Math.random() * 4.5;
+      wind.targetAngle = (Math.random() - 0.5) * Math.PI * 1.5;
+      wind.targetSpeed = 36 + Math.random() * 78;
+    }
+    wind.angle += (wind.targetAngle - wind.angle) * dt * 0.72;
+    wind.speed += (wind.targetSpeed - wind.speed) * dt * 0.72;
+    const windX = Math.cos(wind.angle) * wind.speed;
+    const windY = Math.sin(wind.angle) * wind.speed * 0.58;
+
+    clouds.forEach(c => {
+      c.x += (c.speed * 26 + windX * 0.28) * dt;
+      if (c.x > W + c.w) c.x = -c.w;
+      if (c.x < -c.w * 1.2) c.x = W + c.w * 0.5;
+    });
+    dustMotes.forEach(d => {
+      d.phase += dt * 1.8;
+      d.x += (windX * 0.45 + Math.sin(d.phase) * 8) * dt;
+      d.y += (windY * 0.25 + Math.cos(d.phase) * 6) * dt;
+      if (d.x > W + 10) d.x = -10;
+      if (d.x < -10) d.x = W + 10;
+      if (d.y > H + 10) d.y = -10;
+      if (d.y < -10) d.y = H + 10;
+    });
+    birds.forEach(b => {
+      b.phase += dt * 7.5;
+      b.x += b.vx * dt;
+      b.y += Math.sin(b.phase * 0.35) * 9 * dt;
+      if (b.x > W + 40) b.x = -40;
+    });
+    windStreaks.forEach(s => {
+      s.x += (Math.cos(wind.angle) * (wind.speed * 3.8)) * dt;
+      s.y += (Math.sin(wind.angle) * (wind.speed * 2.2)) * dt;
+      if (s.x > W + 120) s.x = -100;
+      if (s.x < -120) s.x = W + 100;
+      if (s.y > H + 80) s.y = -60;
+      if (s.y < -80) s.y = H + 60;
+    });
+    bgKites.forEach(bk => {
+      bk.phase += dt * 1.8;
+      bk.x += Math.sin(bk.phase) * 16 * dt;
+      bk.y += Math.cos(bk.phase * 0.8) * 10 * dt;
+    });
+
+    const onlinePaused = (mode === 'paused' && gameMode === 'online');
+    if (mode !== 'playing' && !onlinePaused) {
+      sfx.updateWind(0.15, false);
+      return;
+    }
+
+    sfx.updateWind(Math.min(1, wind.speed / 100), !onlinePaused);
+    elapsed += dt;
+    score += dt * 3.0;
+    inPeinchNow = false;
+
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) combo = 0;
+    }
+    if (calloutTimer > 0) {
+      calloutTimer -= dt;
+      if (calloutTimer <= 0) calloutToast.classList.remove('show');
+    }
+    if (exhaustedLock > 0) exhaustedLock = Math.max(0, exhaustedLock - dt);
+
+    Object.keys(ab).forEach(k => {
+      if (ab[k].cd > 0) ab[k].cd = Math.max(0, ab[k].cd - dt);
+      if (ab[k].active > 0) ab[k].active = Math.max(0, ab[k].active - dt);
+    });
+
+    // --- PLAYER MOVEMENT & REAL KHEENCH PHYSICS ---
+    if (player && player.alive) {
+      if (player.shieldTimer > 0) player.shieldTimer = Math.max(0, player.shieldTimer - dt);
+      if (player.invisTimer > 0) player.invisTimer = Math.max(0, player.invisTimer - dt);
+      if (player.magnetTimer > 0) player.magnetTimer = Math.max(0, player.magnetTimer - dt);
+      if (player.dashTimer > 0) player.dashTimer = Math.max(0, player.dashTimer - dt);
+      if (player.speedTimer > 0) player.speedTimer = Math.max(0, player.speedTimer - dt);
+
+      const wantsPull = onlinePaused ? false : !!(keys['Space'] || keys['ShiftLeft'] || keys['ShiftRight'] || pointerDown || kheenchBtnHeld);
+
+      const LOW_STAMINA = 12; // 20% of MAX_ENERGY (60)
+      if (energy < LOW_STAMINA) {
+        exhaustedLock = Math.max(exhaustedLock, 0.35);
+      }
+      if (wantsPull && energy >= LOW_STAMINA && exhaustedLock <= 0) {
+        player.pulling = true;
+        energy = Math.max(0, energy - dt * 26);
+        if (energy < LOW_STAMINA) {
+          exhaustedLock = 1.1;
+          player.pulling = false;
+          addFloatingText(player.x, player.y - 34, 'LOW STAMINA! VULNERABLE', '#f87171', 14);
+        }
+      } else {
+        player.pulling = false;
+        energy = Math.min(MAX_ENERGY, energy + dt * 21);
+        if (energy >= 20 && exhaustedLock < 0.25) exhaustedLock = 0;
+      }
+
+      if (player.pulling) {
+        spoolAngle += dt * 26;
+        spoolShake = Math.min(6, spoolShake + dt * 22);
+        sfx.playReelTick();
+      } else {
+        spoolAngle += dt * 1.4;
+        spoolShake = Math.max(0, spoolShake - dt * 18);
+      }
+
+      let ix = 0, iy = 0;
+      if (!onlinePaused) {
+        if (keys['ArrowLeft'] || keys['KeyA']) ix -= 1;
+        if (keys['ArrowRight'] || keys['KeyD']) ix += 1;
+        if (keys['ArrowUp'] || keys['KeyW']) iy -= 1;
+        if (keys['ArrowDown'] || keys['KeyS']) iy += 1;
+      }
+
+      if (!onlinePaused && ix === 0 && iy === 0 && pointerActive) {
+        const targetWX = pointerX - W / 2 + cam.x;
+        const targetWY = pointerY - H / 2 + cam.y;
+        const dx = targetWX - player.x;
+        const dy = targetWY - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 14) {
+          ix = (dx / dist) * Math.min(1, dist / 130);
+          iy = (dy / dist) * Math.min(1, dist / 130);
+        }
+      } else if (ix !== 0 || iy !== 0) {
+        const l = Math.hypot(ix, iy);
+        ix /= l; iy /= l;
+      }
+
+      // KHEENCH boosts speed AND physically reels the kite closer to the bottom charkhi anchor!
+      const speedMult = player.spec.speed * (player.speedTimer > 0 ? 1.55 : 1.0) * (player.pulling ? 1.48 : 1.0);
+      const accel = 1020 * speedMult;
+      player.vx += ix * accel * dt;
+      player.vy += iy * accel * dt;
+
+      if (player.pulling) {
+        const rx = player.anchorX - player.x;
+        const ry = (SKY_FLOOR + 240) - player.y;
+        const rLen = Math.hypot(rx, ry) || 1;
+        // Pull string taut & reel kite rapidly closer toward charkhi
+        const reelForce = 390;
+        player.vx += (rx / rLen) * reelForce * dt;
+        player.vy += (ry / rLen) * reelForce * dt;
+        if (Math.random() < 0.45) {
+          if (speedLines.length < 60) speedLines.push({
+            x: player.x + (Math.random() - 0.5) * 44,
+            y: player.y + (Math.random() - 0.5) * 30,
+            vx: -player.vx * 0.28,
+            vy: -player.vy * 0.28,
+            life: 0.2
+          });
+        }
+      } else {
+        // Releasing string (dheel) lets the wind lift the kite gently higher & drift
+        player.vy -= 42 * dt;
+      }
+
+      // Dynamic wind influence
+      const windResist = (player.pulling ? 0.45 : 1.15) / player.spec.grip;
+      player.vx += windX * 2.4 * windResist * dt;
+      player.vy += windY * 1.65 * windResist * dt;
+
+      const drag = player.dashTimer > 0 ? 0.96 : (player.pulling ? 0.93 : 0.905);
+      player.vx *= Math.pow(drag, dt * 60);
+      player.vy *= Math.pow(drag, dt * 60);
+
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+
+      // Soft vertical band cushions + horizontal wall aligned RIGHT with screen/camera edge!
+      const edgePadY = 55;
+      if (player.y < SKY_TOP + edgePadY) player.vy += ((SKY_TOP + edgePadY) - player.y) * 14 * dt;
+      if (player.y > SKY_FLOOR - edgePadY) player.vy -= (player.y - (SKY_FLOOR - edgePadY)) * 15 * dt;
+      player.x = Math.max(36, Math.min(WORLD_W - 36, player.x));
+      player.y = Math.max(SKY_TOP - 35, Math.min(SKY_FLOOR + 45, player.y));
+      player.anchorX += (player.x - player.anchorX) * dt * 1.1;
+
+      const pSpeed = Math.hypot(player.vx, player.vy);
+      if (pSpeed < 64 && !player.pulling) {
+        // Real-life idle flutter / slow spinning rotation when kite is still
+        player.idleSpinPhase += dt * 3.8;
+        player.angle += (Math.sin(player.idleSpinPhase) * 0.48 + dt * 2.4 * (player.angle >= 0 ? 1 : -1)) * dt * 4.5;
+        if (pSpeed < 34) player.angle += dt * 2.8;
+      } else {
+        const targetAngle = Math.max(-1.05, Math.min(1.05, player.vx / 240)) + (windX / 360) * 0.25;
+        // Shortest-angle lerp back from any idle spin
+        let diff = ((targetAngle - player.angle + Math.PI) % (Math.PI * 2)) - Math.PI;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        player.angle += diff * Math.min(1, dt * 11);
+      }
+      // Slow natural string recovery when out of peinch
+      player.peinchHeat = Math.max(0, player.peinchHeat - dt * 0.24);
+      updateTail(player, windX, windY, dt);
+      updateStringPhysics(player, windX, windY, dt);
+    }
+
+    // Camera follows horizontally and stays gently anchored to the vertical battle band
+    if (player) {
+      const bandCenterY = (SKY_TOP + SKY_FLOOR) * 0.5 + 15;
+      const targetCX = player.x + player.vx * 0.14;
+      const targetCY = bandCenterY + (player.y - bandCenterY) * 0.28;
+      cam.x += (targetCX - cam.x) * Math.min(1, dt * 5.2);
+      cam.y += (targetCY - cam.y) * Math.min(1, dt * 5.2);
+      const halfW = W * 0.5;
+      cam.x = WORLD_W > W ? Math.max(halfW, Math.min(WORLD_W - halfW, cam.x)) : WORLD_W * 0.5;
+    }
+    if (cam.shake > 0) cam.shake = Math.max(0, cam.shake - dt * 28);
+    if (cam.flash > 0) cam.flash = Math.max(0, cam.flash - dt * 2.2);
+
+    if (gameMode === 'online') {
+      // Smooth dead-reckoning interpolation for remote kites every frame
+      const lerpAmt = Math.min(1, dt * 14);
+      remotePlayers.forEach(rk => {
+        if (!rk.alive || typeof rk.netX !== 'number') return;
+        rk.netX += rk.vx * dt * 0.35;
+        rk.netY += rk.vy * dt * 0.35;
+        rk.x += (rk.netX - rk.x) * lerpAmt;
+        rk.y += (rk.netY - rk.y) * lerpAmt;
+        let da = (rk.netAngle || 0) - rk.angle;
+        while (da > Math.PI) da -= Math.PI * 2;
+        while (da < -Math.PI) da += Math.PI * 2;
+        rk.angle += da * lerpAmt;
+      });
+      // Sync local player kite to server at 20 Hz
+      netSendTimer -= dt;
+      if (netWs && netWs.readyState === 1 && player && netSendTimer <= 0) {
+        netSendTimer = 0.05;
+        netWs.send(JSON.stringify({
+          type: 'update',
+          x: Math.round(player.x),
+          y: Math.round(player.y),
+          vx: Math.round(player.vx),
+          vy: Math.round(player.vy),
+          angle: Number(player.angle.toFixed(2)),
+          anchorX: Math.round(player.anchorX),
+          pulling: !!player.pulling,
+          shield: player.shieldTimer > 0,
+          invis: player.invisTimer > 0,
+          dash: player.dashTimer > 0,
+          peinchHeat: Number(player.peinchHeat.toFixed(2)),
+          score: Math.floor(score),
+          alive: !!player.alive
+        }));
+      }
+    } else if (gameMode === 'festival') {
+      // Maintain minimum 4 AI at once, up to max 7 AI
+      while (enemies.length < 4) spawnEnemy();
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        if (enemies.length < 7) spawnEnemy();
+        spawnTimer = 4.2 + Math.random() * 2.6;
+      }
+    } else {
+      // The Last Kite: 1v1 progressive gauntlet!
+      if (enemies.length === 0 && player && player.alive) {
+        if (lkNextTimer <= 0) {
+          lkRound += 1;
+          if (lkRound >= LAST_KITE_ROSTER.length) {
+            // Player conquered MAHARAJA — VICTORY!
+            const finalScore = Math.floor(score) + 500;
+            score = finalScore;
+            saveBest(finalScore);
+            document.getElementById('goTitle').textContent = 'LAST KITE CROWN!';
+            document.getElementById('goSubtitle').textContent = 'You defeated MAHARAJA and claimed the Jaipur sky!';
+            document.getElementById('goScore').textContent = String(finalScore);
+            document.getElementById('goBest').textContent = String(bestScore);
+            document.getElementById('goCuts').textContent = String(cuts);
+            document.getElementById('goCombo').textContent = '6 / 6';
+            sfx.playCut(true);
+            sfx.playShield();
+            mode = 'gameover';
+            hud.classList.add('hidden');
+            dangerVignette.style.opacity = '0';
+            gameOverOverlay.classList.remove('hidden');
+            return;
+          }
+          // Brief breather & refill between 1v1 challengers
+          lkNextTimer = 1.6;
+          player.peinchHeat = 0;
+          energy = MAX_ENERGY;
+          exhaustedLock = 0;
+        } else {
+          lkNextTimer -= dt;
+          if (lkNextTimer <= 0) {
+            spawnLastKiteChallenger(lkRound);
+          }
+        }
+      }
+    }
+    powerupTimer -= dt;
+    if (powerupTimer <= 0) {
+      spawnPowerup();
+      powerupTimer = 3.0 + Math.random() * 2.2;
+    }
+
+    // --- BALANCED AI: 2 DEFENSIVE, 2 AGGRESSIVE, 2 VERY AGGRESSIVE (FIGHT EACH OTHER TOO!) ---
+    enemies.forEach(e => {
+      if (!e.alive) return;
+      if (gameMode === 'online') {
+        updateTail(e, windX, windY, dt);
+        updateStringPhysics(e, windX, windY, dt);
+        return;
+      }
+      if (e.launchTimer > 0) {
+        // Smooth rooftop launch climb before engaging in combat!
+        e.launchTimer = Math.max(0, e.launchTimer - dt);
+        e.pulling = true;
+        e.vy += (-310 - e.vy) * dt * 3.5;
+        e.vx += (windX * 0.8 + e.strafeDir * 160) * dt;
+        e.x = Math.max(90, Math.min(WORLD_W - 90, e.x + e.vx * dt));
+        e.y += e.vy * dt;
+        e.anchorX += (e.x - e.anchorX) * dt * 0.8;
+        e.angle += (Math.max(-0.5, Math.min(0.5, e.vx / 220)) - e.angle) * dt * 8;
+        updateTail(e, windX, windY, dt);
+        updateStringPhysics(e, windX, windY, dt);
+        if (e.y <= e.launchTargetY) e.launchTimer = 0;
+        return;
+      }
+      if (e.shieldTimer > 0) e.shieldTimer = Math.max(0, e.shieldTimer - dt);
+      if (e.invisTimer > 0) e.invisTimer = Math.max(0, e.invisTimer - dt);
+      if (e.magnetTimer > 0) e.magnetTimer = Math.max(0, e.magnetTimer - dt);
+      if (e.dashTimer > 0) e.dashTimer = Math.max(0, e.dashTimer - dt);
+      if (e.speedTimer > 0) e.speedTimer = Math.max(0, e.speedTimer - dt);
+      if (e.aiAbilityCd > 0) e.aiAbilityCd = Math.max(0, e.aiAbilityCd - dt);
+      if (e.relockCooldown > 0) e.relockCooldown = Math.max(0, e.relockCooldown - dt);
+
+      const isDef = e.aiPersona === 'defensive';
+      const isAgg = e.aiPersona === 'aggressive';
+      const isVery = e.aiPersona === 'very_aggressive';
+
+      // Respect 1v1 duels: check who is already locked in a peinch!
+      const busySet = new Set();
+      peinchLocks.forEach(l => {
+        if (l.a !== e && l.b !== e) {
+          busySet.add(l.a);
+          busySet.add(l.b);
+        }
+      });
+      const lockedWith = peinchLocks.find(l => l.a === e || l.b === e);
+      let target = lockedWith ? (lockedWith.a === e ? lockedWith.b : lockedWith.a) : null;
+      let targetDist = target ? Math.hypot(target.x - e.x, target.y - e.y) : Infinity;
+
+      // If not already locked 1v1, pick the closest FREE rival (player or AI)
+      if (!target) {
+        if (player && player.alive && player.invisTimer <= 0 && !busySet.has(player)) {
+          const dp = Math.hypot(player.x - e.x, player.y - e.y);
+          target = player;
+          targetDist = isVery ? dp * 0.92 : (isAgg ? dp * 1.02 : dp * 1.3);
+        }
+        enemies.forEach(other => {
+          if (!other.alive || other === e || other.invisTimer > 0 || busySet.has(other)) return;
+          const d = Math.hypot(other.x - e.x, other.y - e.y);
+          if (d < targetDist) {
+            target = other;
+            targetDist = d;
+          }
+        });
+      }
+
+      const realDist = target ? Math.hypot(target.x - e.x, target.y - e.y) : 9999;
+
+      // Nearest powerup check
+      let bestP = null, bestPDist = isDef ? 420 : 280;
+      powerups.forEach(p => {
+        const d = Math.hypot(p.x - e.x, p.y - e.y);
+        if (d < bestPDist) { bestPDist = d; bestP = p; }
+      });
+
+      // Continuously vary each AI's preferred height so they never sit on a single horizontal line!
+      e.altTimer -= dt;
+      if (e.altTimer <= 0) {
+        e.altTimer = 1.8 + Math.random() * 2.8;
+        e.preferredAlt = SKY_TOP + 35 + Math.random() * (SKY_FLOOR - SKY_TOP - 80);
+      }
+      e.lateralTimer -= dt;
+      if (e.lateralTimer <= 0) {
+        e.lateralTimer = isVery ? (0.55 + Math.random() * 0.85) : (0.95 + Math.random() * 1.4);
+        e.strafeDir *= -1;
+      }
+
+      e.aiTimer -= dt;
+      if (e.aiTimer <= 0) {
+        e.aiTimer = isVery ? (0.35 + Math.random() * 0.4) : (0.7 + Math.random() * 1.0);
+        if (bestP && (bestP.type === 'vajra' || (isDef && bestPDist < 340) || e.aiStamina < 32)) {
+          e.aiState = 'loot';
+        } else if (isDef && target && realDist < 220) {
+          e.aiState = 'evade';
+        } else if (target && target.shieldTimer > 0 && realDist < 220 && !isVery) {
+          e.aiState = 'evade';
+        } else if (target) {
+          e.aiState = isVery ? (Math.random() < 0.62 ? 'hunt' : 'flank') : (Math.random() < 0.52 ? 'hunt' : 'flank');
+        } else {
+          e.aiState = 'roam';
+        }
+      }
+
+      if (e.aiState === 'loot' && bestP) {
+        e.aiTargetX = bestP.x;
+        e.aiTargetY = bestP.y;
+        e.pulling = bestPDist < 140 && e.aiStamina > 25;
+      } else if (e.aiState === 'evade' && target) {
+        const awayX = e.x - target.x;
+        const awayY = e.y - target.y;
+        const len = Math.hypot(awayX, awayY) || 1;
+        e.aiTargetX = Math.max(150, Math.min(WORLD_W - 150, e.x + (awayX / len) * 280));
+        e.aiTargetY = Math.max(115, e.y + (awayY / len) * 160 - 70);
+        e.pulling = false;
+      } else if (e.aiState === 'flank' && target) {
+        // Wide dynamic sideways sweep around the opponent!
+        const sweepX = e.strafeDir * (isVery ? 245 : 195);
+        e.aiTargetX = target.x + sweepX;
+        e.aiTargetY = Math.max(SKY_TOP + 25, Math.min(SKY_FLOOR - 25, (target.y + e.preferredAlt) * 0.5 + Math.sin(e.strafePhase) * 65));
+        e.pulling = isVery && realDist < 245 && e.aiStamina > 14;
+      } else if (target && e.lockKnot) {
+        // Aggressive lateral peinch sawing! Wide horizontal slashes back and forth
+        const sawSweep = Math.sin(e.strafePhase * (isVery ? 3.2 : 2.5)) * e.strafeDir * (isVery ? 230 : 180);
+        e.aiTargetX = target.x + sawSweep;
+        e.aiTargetY = Math.max(SKY_TOP + 25, Math.min(SKY_FLOOR - 25, target.y + Math.cos(e.strafePhase * 2.1) * 52));
+        e.pulling = e.aiStamina > (isVery ? 6 : 10) && Math.sin(e.strafePhase * 1.9) > (isVery ? -0.6 : -0.35);
+      } else if (target) {
+        // Aggressive lateral crossing — slice sharply sideways into opponent's path!
+        const lead = isVery ? 0.36 : (isAgg ? 0.22 : 0.1);
+        const crossOffset = e.strafeDir * (isVery ? (realDist > 120 ? 155 : 68) : 100);
+        e.aiTargetX = target.x + target.vx * lead + crossOffset;
+        e.aiTargetY = Math.max(SKY_TOP + 25, Math.min(SKY_FLOOR - 25, target.y * 0.65 + e.preferredAlt * 0.35 + target.vy * lead * 0.4));
+        e.pulling = realDist < (isVery ? 260 : 190) && e.aiStamina > (isVery ? 8 : 14);
+      } else {
+        // Wide dynamic soaring across different altitudes when roaming
+        e.aiTargetX = Math.max(160, Math.min(WORLD_W - 160, e.x + e.strafeDir * 330));
+        e.aiTargetY = e.preferredAlt + Math.sin(e.strafePhase) * 70;
+        e.pulling = false;
+      }
+
+      // Tactical abilities scaled cleanly by persona
+      if (e.aiAbilityCd <= 0 && target && realDist < (isVery ? 320 : 240)) {
+        const r = Math.random();
+        if (e.peinchHeat > 0.35 && r < (isDef ? 0.65 : 0.45)) {
+          e.shieldTimer = isDef ? 3.2 : 2.6;
+          e.peinchHeat = Math.max(0, e.peinchHeat - 0.25);
+          e.aiAbilityCd = e.isBoss ? 3.8 : (isVery ? 6.5 : 9.5);
+          burstParticles(e.x, e.y, '#38bdf8', 10, 120);
+        } else if (!isDef && realDist < (isVery ? 290 : 220) && r < (isVery ? 0.88 : 0.62)) {
+          e.dashTimer = isVery ? 0.34 : 0.28;
+          // Very aggressive AI dashes aggressively SIDEWAYS across the opponent's path!
+          const aimX = (target.x + (isVery ? e.strafeDir * 72 : 0)) - e.x;
+          const aimY = target.y - e.y;
+          const l = Math.hypot(aimX, aimY) || 1;
+          const dashSpd = isVery ? 760 : 580;
+          e.vx = (aimX / l) * dashSpd;
+          e.vy = (aimY / l) * (dashSpd * 0.72);
+          e.aiAbilityCd = e.isBoss ? (1.9 + Math.random() * 1.0) : (isVery ? (3.2 + Math.random() * 1.8) : (6.8 + Math.random() * 3.0));
+          burstParticles(e.x, e.y, isVery ? '#f97316' : '#4ade80', 12, 160);
+        } else {
+          e.speedTimer = isVery ? 3.2 : 2.6;
+          e.aiAbilityCd = isVery ? 4.4 : 8.5;
+        }
+      }
+
+      if (e.pulling) {
+        e.aiStamina = Math.max(0, e.aiStamina - dt * 18);
+      } else {
+        e.aiStamina = Math.min(100, e.aiStamina + dt * 14);
+      }
+
+      // Rich lateral sweeping motility so AI flies naturally like a human!
+      e.strafePhase += dt * e.strafeFreq;
+      const dx = e.aiTargetX - e.x;
+      const dy = e.aiTargetY - e.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const nx = dx / d;
+      const ny = dy / d;
+      // Lateral sway perpendicular + strong horizontal weave
+      const latWave = Math.sin(e.strafePhase) * e.strafeDir;
+      const latForce = (isVery ? 620 : (isAgg ? 480 : 360)) * latWave;
+
+      const aiBoost = (e.speedTimer > 0 ? 1.45 : 1.0) * (e.pulling ? 1.3 : 1.0);
+      const baseAi = isVery ? 720 : (isAgg ? 580 : 470);
+      const aiAccel = (e.aiState === 'hunt' ? baseAi : baseAi * 0.85) * e.spec.speed * e.aiSkill * aiBoost;
+
+      // Stronger lateral steering bias
+      // Strong anti-bunching separation (force + soft positional push) so 3-4 AI never clump!
+      let sepX = 0, sepY = 0;
+      enemies.forEach(other => {
+        if (other === e || !other.alive) return;
+        const isMyDuel = peinchLocks.some(l => (l.a === e && l.b === other) || (l.a === other && l.b === e));
+        if (isMyDuel) {
+          // Even in a duel, keep clean horizontal body spacing so kites saw laterally instead of stacking
+          const sx = e.x - other.x;
+          const sy = e.y - other.y;
+          const sd = Math.hypot(sx, sy) || 1;
+          if (sd < 96) {
+            sepX += (sx / sd) * 320;
+            sepY += (sy / sd) * 140;
+          }
+          return;
+        }
+        const sx = e.x - other.x;
+        const sy = e.y - other.y;
+        const sd = Math.hypot(sx, sy) || 1;
+        if (sd < 280) {
+          const factor = (280 - sd) / 280;
+          const push = factor * 1150;
+          sepX += (sx / sd) * push;
+          sepY += (sy / sd) * push * 0.65;
+          if (sd < 150) {
+            e.x += (sx / sd) * (150 - sd) * 0.14;
+            e.y += (sy / sd) * (150 - sd) * 0.08;
+          }
+        }
+      });
+
+      e.vx += (nx * aiAccel + latForce + sepX + windX * 1.35) * dt;
+      e.vy += (ny * aiAccel * 0.72 + Math.cos(e.strafePhase * 1.3) * 95 + sepY + windY * 0.95) * dt;
+      e.vx *= Math.pow(e.dashTimer > 0 ? 0.95 : 0.916, dt * 60);
+      e.vy *= Math.pow(e.dashTimer > 0 ? 0.95 : 0.916, dt * 60);
+      // Soft wind cushions for AI kites as well
+      const aiPadX = 115, aiPadY = 65;
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      if (e.x < aiPadX) e.vx += (aiPadX - e.x) * 14 * dt;
+      if (e.x > WORLD_W - aiPadX) e.vx -= (e.x - (WORLD_W - aiPadX)) * 14 * dt;
+      if (e.y < SKY_TOP + aiPadY) e.vy += ((SKY_TOP + aiPadY) - e.y) * 14 * dt;
+      if (e.y > SKY_FLOOR - aiPadY) e.vy -= (e.y - (SKY_FLOOR - aiPadY)) * 15 * dt;
+      e.x = Math.max(45, Math.min(WORLD_W - 45, e.x));
+      e.y = Math.max(SKY_TOP - 35, Math.min(SKY_FLOOR + 50, e.y));
+      e.anchorX += (e.x - e.anchorX) * dt * 0.72;
+
+      const eSpeed = Math.hypot(e.vx, e.vy);
+      if (eSpeed < 64 && !e.pulling) {
+        e.idleSpinPhase += dt * 3.6;
+        e.angle += dt * 2.6 * e.strafeDir;
+      } else {
+        const targetAng = Math.max(-1.0, Math.min(1.0, e.vx / 230));
+        let diff = ((targetAng - e.angle + Math.PI) % (Math.PI * 2)) - Math.PI;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        e.angle += diff * Math.min(1, dt * 9.5);
+      }
+      e.peinchHeat = Math.max(0, e.peinchHeat - dt * 0.25);
+      updateTail(e, windX, windY, dt);
+      updateStringPhysics(e, windX, windY, dt);
+    });
+
+    // --- CURVING, LOCKED PEINCH THREAD PHYSICS (Multi-node + Retreat Unlock!) ---
+    if (player) { player.lockKnot = null; player.lockNodeIdx = -1; }
+    enemies.forEach(e => { e.lockKnot = null; e.lockNodeIdx = -1; });
+
+    function findOrCreateLock(a, b, hitPt) {
+      let lk = peinchLocks.find(l => (l.a === a && l.b === b) || (l.a === b && l.b === a));
+      if (!lk && hitPt) {
+        // Record which side 'a' entered from so flying back unlocks the thread!
+        const dxAB = a.x - b.x;
+        const dyAB = a.y - b.y;
+        const dAB = Math.hypot(dxAB, dyAB) || 1;
+        // Derive travel direction from incoming velocity so it NEVER inverts at the crossing pixel!
+        const travelDirX = Math.abs(a.vx) > 15 ? Math.sign(a.vx) : (-Math.sign(dxAB) || 1);
+        const entrySideX = -travelDirX; // Side you came FROM
+        const avLen = Math.hypot(a.vx, a.vy);
+        lk = {
+          a, b,
+          x: hitPt.x,
+          y: hitPt.y,
+          life: 0.4,
+          age: 0,
+          travelDirX,
+          entrySideX,
+          entryNormalX: dxAB / dAB,
+          entryNormalY: dyAB / dAB,
+          entryVelX: avLen > 15 ? (a.vx / avLen) : travelDirX,
+          entryVelY: avLen > 15 ? (a.vy / avLen) : 0,
+          entryDist: dAB,
+          entryPosX: a.x,
+          entryPosY: a.y,
+          crossedThrough: false
+        };
+        peinchLocks.push(lk);
+        // Assign opposite strafe directions for dynamic lateral AI duels
+        if (!a.isPlayer && !b.isPlayer) {
+          b.strafeDir = -a.strafeDir;
+        }
+      }
+      if (lk) {
+        lk.age += dt;
+        const targetX = (a.x + b.x + a.anchorX * 0.25 + b.anchorX * 0.25) / 2.5;
+        const targetY = (a.y + b.y) * 0.5 + 56;
+        lk.x += (targetX - lk.x) * Math.min(1, dt * 10);
+        lk.y += (targetY - lk.y) * Math.min(1, dt * 10);
+        lk.life = 0.25;
+
+        // Pin knot onto nearest internal string node of both kites
+        const setKnotNode = (k) => {
+          k.lockKnot = { x: lk.x, y: lk.y };
+          const totalH = Math.max(80, (SKY_FLOOR + 260) - k.y);
+          const frac = Math.max(0.2, Math.min(0.82, ((SKY_FLOOR + 260) - lk.y) / totalH));
+          k.lockNodeIdx = Math.max(2, Math.min(k.stringNodes.length - 3, Math.round(frac * (k.stringNodes.length - 1))));
+        };
+        setKnotNode(a);
+        setKnotNode(b);
+      }
+      return lk;
+    }
+
+    // Player vs AI locked peinch battles
+    if (player && player.alive) {
+      const pAX = player.anchorX;
+      const pAY = SKY_FLOOR + 260;
+      enemies.forEach(e => {
+        if (!e.alive || e.launchTimer > 0 || e.relockCooldown > 0) return;
+        const dist = Math.hypot(player.x - e.x, player.y - e.y);
+        const playerBusyOther = peinchLocks.some(l => (l.a === player && l.b !== e) || (l.b === player && l.a !== e));
+        const enemyBusyOther = peinchLocks.some(l => (l.a === e && l.b !== player) || (l.b === e && l.a !== player));
+        if (playerBusyOther || enemyBusyOther) return;
+        const existingLock = peinchLocks.find(l => (l.a === player && l.b === e) || (l.a === e && l.b === player));
+        const hit = segIntersect(pAX, pAY, player.x, player.y, e.anchorX, SKY_FLOOR + 260, e.x, e.y);
+        const bodyClose = dist < 44;
+
+        // EXACT PEINCH LOCK RULES:
+        // 1. Flying THROUGH opponent sets crossedThrough = true -> STAY LOCKED until one kite is cut!
+        // 2. Retreating back on your original entry side (before crossing through) -> CLEANLY UNLOCK!
+        if (existingLock) {
+          const curRelX = player.x - e.x;
+          // Flying THROUGH means moving onto the far side (same sign as travelDirX)
+          if (!existingLock.crossedThrough && Math.sign(curRelX) === existingLock.travelDirX && Math.abs(curRelX) > 18) {
+            existingLock.crossedThrough = true;
+          }
+
+          // Retreating means reversing OPPOSITE travelDirX back onto your entry side
+          if (!existingLock.crossedThrough && existingLock.age > 0.14) {
+            const retreatingDir = Math.sign(player.vx) === -existingLock.travelDirX && Math.abs(player.vx) > 30;
+            const onEntrySide = Math.sign(curRelX) === -existingLock.travelDirX;
+            if (retreatingDir && onEntrySide && dist > Math.max(85, existingLock.entryDist + 18)) {
+              const idx = peinchLocks.indexOf(existingLock);
+              if (idx >= 0) peinchLocks.splice(idx, 1);
+              player.lockKnot = null; player.lockNodeIdx = -1;
+              e.lockKnot = null; e.lockNodeIdx = -1;
+              e.relockCooldown = 0.85;
+              addFloatingText(player.x, player.y - 34, 'UNLOCKED!', '#bae6fd', 15);
+              burstParticles(existingLock.x, existingLock.y, '#e0f2fe', 10, 130);
+              return;
+            }
+          }
+        }
+
+        // If crossedThrough is true, stayLocked is ALWAYS true until one of the kites is cut!
+        const stayLocked = !!existingLock;
+        if (hit || bodyClose || stayLocked) {
+          inPeinchNow = true;
+          const lk = findOrCreateLock(player, e, hit || { x: (player.x + e.x) / 2, y: (player.y + e.y) / 2 });
+          const sx = lk.x, sy = lk.y;
+          sfx.playSpark(player.peinchHeat > 0.6);
+          spoolShake = Math.min(8, spoolShake + dt * 32);
+          peinchSparks.push({ x: sx, y: sy, life: 0.16 });
+          if (Math.random() < 0.78) burstParticles(sx, sy, '#ffe066', 2, 145);
+
+          // Gentle physical string tug pulling kites slightly toward the shared knot
+          const pullStr = 120 * dt;
+          player.vx += ((sx - player.x) / Math.max(40, dist)) * pullStr;
+          e.vx += ((sx - e.x) / Math.max(40, dist)) * pullStr;
+
+          const pVulnerable = (energy < 12 || exhaustedLock > 0);
+          const pHeightBonus = player.y < e.y ? 1.12 : 0.92;
+          const pPower = (pVulnerable ? 0.45 : (player.pulling ? 1.65 : 0.68)) * player.spec.sharp * pHeightBonus
+            * (player.dashTimer > 0 ? 1.85 : 1.0)
+            * (player.speedTimer > 0 ? 1.28 : 1.0)
+            * (player.shieldTimer > 0 ? 2.1 : 1.0);
+
+          const ePower = (e.pulling ? 1.55 : 0.78) * e.spec.sharp * e.aiSkill
+            * (e.dashTimer > 0 ? 1.75 : 1.0)
+            * (e.speedTimer > 0 ? 1.22 : 1.0)
+            * (e.shieldTimer > 0 ? 2.0 : 1.0);
+
+          const vulnMult = pVulnerable ? 1.75 : 1.0;
+          const pDamage = (player.shieldTimer > 0 ? 0.12 : 0.66 * vulnMult) * (ePower / Math.max(0.45, pPower));
+          const eDamage = (e.shieldTimer > 0 ? 0.18 : 0.94) * (pPower / Math.max(0.55, ePower));
+
+          player.peinchHeat = Math.min(1.0, player.peinchHeat + dt * pDamage);
+          e.peinchHeat = Math.min(1.0, e.peinchHeat + dt * eDamage);
+
+          if (e.peinchHeat >= 1.0) {
+            if (gameMode === 'online' && netWs && netWs.readyState === 1) {
+              netWs.send(JSON.stringify({ type: 'cut', victimId: e.id }));
+            }
+            cutEnemy(e, player.dashTimer > 0 ? 'DASH CUT!' : 'WOH KAATA!', true);
+          } else if (player.peinchHeat >= 1.0 && player.invisTimer <= 0) {
+            if (gameMode === 'online' && netWs && netWs.readyState === 1) {
+              netWs.send(JSON.stringify({ type: 'cut', victimId: netMyId, killerId: e.id, killerName: e.name }));
+            }
+            triggerPlayerCut(e.name);
+          }
+        }
+      });
+    }
+
+    // AI vs AI locked peinch battles
+    for (let i = 0; i < enemies.length; i++) {
+      const a = enemies[i];
+      if (!a.alive || a.launchTimer > 0) continue;
+      for (let j = i + 1; j < enemies.length; j++) {
+        const b = enemies[j];
+        if (!b.alive || b.launchTimer > 0) continue;
+        const aBusy = peinchLocks.some(l => (l.a === a && l.b !== b) || (l.b === a && l.a !== b));
+        const bBusy = peinchLocks.some(l => (l.a === b && l.b !== a) || (l.b === b && l.a !== a));
+        if (aBusy || bBusy) continue;
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        const existingLock = peinchLocks.find(l => (l.a === a && l.b === b) || (l.a === b && l.b === a));
+        const hit = segIntersect(a.anchorX, SKY_FLOOR + 260, a.x, a.y, b.anchorX, SKY_FLOOR + 260, b.x, b.y);
+        const close = dist < 44;
+        const stayLocked = existingLock && dist < 270;
+        if (hit || close || stayLocked) {
+          const lk = findOrCreateLock(a, b, hit || { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+          peinchSparks.push({ x: lk.x, y: lk.y, life: 0.14 });
+          if (Math.random() < 0.35) burstParticles(lk.x, lk.y, '#fde047', 1, 100);
+          const aPow = (a.pulling ? 1.45 : 0.85) * a.spec.sharp * (a.shieldTimer > 0 ? 1.8 : 1.0);
+          const bPow = (b.pulling ? 1.45 : 0.85) * b.spec.sharp * (b.shieldTimer > 0 ? 1.8 : 1.0);
+          a.peinchHeat += dt * 0.72 * (bPow / Math.max(0.5, aPow));
+          b.peinchHeat += dt * 0.72 * (aPow / Math.max(0.5, bPow));
+          if (a.peinchHeat >= 1.0) {
+            b.score += 90;
+            addFloatingText(a.x, a.y - 24, `${b.name} cut ${a.name}`, '#fed7aa', 13);
+            cutEnemy(a, '', false);
+            break;
+          }
+          if (b.peinchHeat >= 1.0) {
+            a.score += 90;
+            addFloatingText(b.x, b.y - 24, `${a.name} cut ${b.name}`, '#fed7aa', 13);
+            cutEnemy(b, '', false);
+          }
+        }
+      }
+    }
+
+    // Prune broken or expired peinch locks
+    for (let i = peinchLocks.length - 1; i >= 0; i--) {
+      const lk = peinchLocks[i];
+      lk.life -= dt;
+      if (lk.life <= 0 || !lk.a.alive || !lk.b.alive) {
+        peinchLocks.splice(i, 1);
+      }
+    }
+    enemies = enemies.filter(e => e.alive);
+
+    // Update Power-ups (both player & AI can collect!)
+    for (let i = powerups.length - 1; i >= 0; i--) {
+      const p = powerups[i];
+      p.bob += dt * 3;
+      p.life -= dt;
+      p.x += windX * 0.22 * dt;
+      p.y += Math.sin(p.bob) * 12 * dt;
+
+      let picked = false;
+      if (player && player.alive) {
+        const dx = player.x - p.x;
+        const dy = player.y - p.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (player.magnetTimer > 0 && d < 490) {
+          p.x += (dx / d) * 680 * dt;
+          p.y += (dy / d) * 680 * dt;
+        }
+        if (d < player.radius + p.r + 12) {
+          applyPowerup(p, player);
+          picked = true;
+        }
+      }
+      if (!picked) {
+        for (const e of enemies) {
+          if (!e.alive) continue;
+          const d = Math.hypot(e.x - p.x, e.y - p.y);
+          if (d < e.radius + p.r + 8) {
+            applyPowerup(p, e);
+            picked = true;
+            break;
+          }
+        }
+      }
+      if (picked || p.life <= 0) powerups.splice(i, 1);
+    }
+
+    // Cut drifting kites
+    for (let i = cutKites.length - 1; i >= 0; i--) {
+      const ck = cutKites[i];
+      ck.life -= dt;
+      ck.x += ck.vx * dt;
+      ck.y += (ck.vy + 24) * dt;
+      ck.angle += ck.spin * dt;
+      updateTail(ck, windX * 1.4, windY, dt);
+      if (ck.life <= 0) cutKites.splice(i, 1);
+    }
+
+    // Particles / lines / texts / sparks
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.life -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+      pt.vx *= 0.94; pt.vy *= 0.94;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = speedLines.length - 1; i >= 0; i--) {
+      const sl = speedLines[i];
+      sl.life -= dt; sl.x += sl.vx * dt; sl.y += sl.vy * dt;
+      if (sl.life <= 0) speedLines.splice(i, 1);
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.life -= dt; ft.y -= 44 * dt;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+    for (let i = lightnings.length - 1; i >= 0; i--) {
+      lightnings[i].life -= dt;
+      if (lightnings[i].life <= 0) lightnings.splice(i, 1);
+    }
+    for (let i = peinchSparks.length - 1; i >= 0; i--) {
+      peinchSparks[i].life -= dt;
+      if (peinchSparks[i].life <= 0) peinchSparks.splice(i, 1);
+    }
+
+    // Danger vignette pulsing when player maanja is critically worn
+    if (player && player.alive && player.peinchHeat > 0.35) {
+      const pulse = 0.72 + Math.sin(performance.now() * 0.018) * 0.28;
+      dangerVignette.style.opacity = String(Math.min(0.85, (player.peinchHeat - 0.3) * 1.15 * pulse));
+    } else if (player && player.alive) {
+      dangerVignette.style.opacity = '0';
+    }
+
+    updateHUD();
+  }
+
+  function updateHUD() {
+    if (gameMode === 'lastkite') {
+      const shown = Math.min(LAST_KITE_ROSTER.length, lkRound + 1);
+      const ch = LAST_KITE_ROSTER[shown - 1];
+      roundPill.textContent = ch && ch.isBoss ? '👑 FINAL DUEL — MAHARAJA' : `ROUND ${shown} / ${LAST_KITE_ROSTER.length} • ${ch ? ch.name : ''}`;
+    }
+    scoreVal.textContent = String(Math.floor(score)).padStart(4, '0');
+    cutsVal.textContent = String(cuts);
+    timeVal.textContent = Math.floor(elapsed) + 's';
+    energyFill.style.width = Math.max(0, Math.min(100, (energy / MAX_ENERGY) * 100)) + '%';
+    energyFill.classList.toggle('low', energy < 12 || exhaustedLock > 0);
+    energyWrap.classList.toggle('exhausted', exhaustedLock > 0);
+    kheenchBtn.classList.toggle('exhausted', exhaustedLock > 0);
+
+    const integrity = player ? Math.max(0, 100 - player.peinchHeat * 100) : 0;
+    maanjaFill.style.width = integrity + '%';
+    maanjaFill.classList.toggle('crit', integrity < 40);
+
+    if (combo >= 2) {
+      comboPill.textContent = 'x' + combo;
+      comboPill.classList.add('active');
+    } else {
+      comboPill.classList.remove('active');
+    }
+
+    const deg = (wind.angle * 180) / Math.PI;
+    windArrow.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+    windSpeedTxt.textContent = Math.round(wind.speed * 0.36) + ' km/h';
+
+    [
+      { id: 'Dash', key: 'dash', el: btnDash },
+      { id: 'Speed', key: 'speed', el: btnSpeed },
+      { id: 'Shield', key: 'shield', el: btnShield }
+    ].forEach(m => {
+      const st = ab[m.key];
+      const cfg = ABILITY_CFG[m.key];
+      const cdEl = document.getElementById('cd' + m.id);
+      const txtEl = document.getElementById('cd' + m.id + 'Txt');
+      if (st.cd > 0) {
+        cdEl.style.transform = `scaleY(${(st.cd / cfg.cooldown).toFixed(3)})`;
+        txtEl.textContent = st.cd.toFixed(1);
+        m.el.classList.add('on-cd');
+      } else {
+        cdEl.style.transform = 'scaleY(0)';
+        txtEl.textContent = '';
+        m.el.classList.remove('on-cd');
+      }
+      m.el.classList.toggle('no-energy', energy < cfg.cost);
+      m.el.classList.toggle('active-now', st.active > 0);
+    });
+
+    const pills = [];
+    if (player && player.shieldTimer > 0) pills.push(`<div class="effect-pill" style="border-color:#38bdf8;color:#bae6fd;">🛡 Kawach ${player.shieldTimer.toFixed(1)}s</div>`);
+    if (player && player.speedTimer > 0) pills.push(`<div class="effect-pill" style="border-color:#ff8f33;color:#fed7aa;">💨 Wind Boost ${player.speedTimer.toFixed(1)}s</div>`);
+    if (player && player.invisTimer > 0) pills.push(`<div class="effect-pill" style="border-color:#e2e8f0;color:#f8fafc;">👻 Adrishya ${player.invisTimer.toFixed(1)}s</div>`);
+    if (player && player.magnetTimer > 0) pills.push(`<div class="effect-pill" style="border-color:#60a5fa;color:#bfdbfe;">🧲 Aakarshan ${player.magnetTimer.toFixed(1)}s</div>`);
+    const effHtml = pills.join('');
+    if (effHtml !== lastEffectsHtml) {
+      lastEffectsHtml = effHtml;
+      activeEffects.innerHTML = effHtml;
+    }
+
+    if (gameMode === 'online') {
+      leaderboardBox.classList.add('lb-online');
+      if (onlineSubMode === 'kite_royale') {
+        const waiting = !royaleRoundActive && !royaleMatchOver && (enemies.length + 1) < 2;
+        roundPill.textContent = waiting
+          ? `KITE ROYALE • WAITING FOR PLAYERS (${royaleTotalRounds}R)`
+          : `KITE ROYALE • ROUND ${royaleCurrentRound} / ${royaleTotalRounds}`;
+        roundPill.classList.add('show');
+        lbTitle.textContent = `KITE ROYALE • R${royaleCurrentRound}/${royaleTotalRounds}`;
+        const list = [];
+        if (player) list.push({ name: player.name, points: onlineMyPoints, pench: royalePench, you: true, alive: player.alive });
+        enemies.forEach(e => list.push({ name: e.name, points: e.points || 0, pench: e.pench || 0, you: false, alive: e.alive }));
+        list.sort((a, b) => (b.points - a.points) || (b.pench - a.pench) || a.name.localeCompare(b.name));
+        const head = `<div class="lb-row-ol lb-royale lb-head"><span>PLAYER</span><span class="lb-num" title="Points (Round Wins)">PTS</span><span class="lb-num" title="Peinch Count">P</span></div>`;
+        const html = head + list.map((r, i) =>
+          `<div class="lb-row-ol lb-royale ${r.you ? 'you' : ''}" style="${r.alive === false ? 'opacity:0.58;' : ''}"><span class="lb-name">${i + 1}. ${escHtml(r.name)}${r.alive === false ? ' ✕' : ''}</span><span class="lb-num c-pts">${r.points}</span><span class="lb-num c-pench">${r.pench}</span></div>`
+        ).join('');
+        if (html !== lastLbHtml) { lastLbHtml = html; lbRows.innerHTML = html; }
+      } else {
+        roundPill.textContent = `FESTIVAL FIGHTS • ${enemies.length + 1} IN ROOM`;
+        roundPill.classList.add('show');
+        lbTitle.textContent = 'FESTIVAL FIGHTS';
+        const list = [];
+        if (player) list.push({ name: player.name, pench: onlinePenchTotal, streak: onlinePenchStreak, lost: onlineKitesLost, you: true });
+        enemies.forEach(e => list.push({ name: e.name, pench: e.pench || 0, streak: e.streak || 0, lost: e.lost || 0, you: false }));
+        list.sort((a, b) => (b.pench - a.pench) || (b.streak - a.streak) || (a.lost - b.lost) || a.name.localeCompare(b.name));
+        const head = `<div class="lb-row-ol lb-head"><span>PLAYER</span><span class="lb-num" title="Peinch Count">P</span><span class="lb-num" title="Peinch Streak">S</span><span class="lb-num" title="Kites Lost">L</span></div>`;
+        const html = head + list.map((r, i) =>
+          `<div class="lb-row-ol ${r.you ? 'you' : ''}"><span class="lb-name">${i + 1}. ${escHtml(r.name)}</span><span class="lb-num c-pench">${r.pench}</span><span class="lb-num c-streak">${r.streak}</span><span class="lb-num c-lost">${r.lost}</span></div>`
+        ).join('');
+        if (html !== lastLbHtml) { lastLbHtml = html; lbRows.innerHTML = html; }
+      }
+    } else {
+      leaderboardBox.classList.remove('lb-online');
+      lbTitle.textContent = 'TOP PATANGBAAZ';
+      const list = [];
+      if (player) list.push({ name: player.name, score: Math.floor(score), you: true });
+      enemies.forEach(e => list.push({ name: e.name, score: Math.floor(e.score), you: false }));
+      list.sort((a, b) => b.score - a.score);
+      const html = list.slice(0, 4).map((r, i) =>
+        `<div class="lb-row ${r.you ? 'you' : ''}"><span>${i + 1}. ${escHtml(r.name)}</span><span>${r.score}</span></div>`
+      ).join('');
+      if (html !== lastLbHtml) { lastLbHtml = html; lbRows.innerHTML = html; }
+    }
+  }
+
+  // --- ENHANCED JAIPUR FESTIVAL GRAPHICS ---
+  function drawSkyAndJaipurBackdrop() {
+    // Rich golden-hour gradient sky
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+    skyGrad.addColorStop(0, '#16395c');
+    skyGrad.addColorStop(0.26, '#36658a');
+    skyGrad.addColorStop(0.54, '#a66a4f');
+    skyGrad.addColorStop(0.76, '#e58e3d');
+    skyGrad.addColorStop(0.92, '#c85a32');
+    skyGrad.addColorStop(1, '#3b1d20');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Sun & volumetric god-rays
+    const sunX = W * 0.7 - (cam.x - WORLD_W / 2) * 0.04;
+    const sunY = H * 0.63;
+    ctx.save();
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + performance.now() * 0.00008;
+      ctx.fillStyle = 'rgba(255, 224, 150, 0.05)';
+      ctx.beginPath();
+      ctx.moveTo(sunX, sunY);
+      ctx.lineTo(sunX + Math.cos(a - 0.1) * 520, sunY + Math.sin(a - 0.1) * 520);
+      ctx.lineTo(sunX + Math.cos(a + 0.1) * 520, sunY + Math.sin(a + 0.1) * 520);
+      ctx.closePath();
+      ctx.fill();
+    }
+    const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 240);
+    sunGlow.addColorStop(0, 'rgba(255, 248, 210, 0.98)');
+    sunGlow.addColorStop(0.22, 'rgba(255, 200, 105, 0.65)');
+    sunGlow.addColorStop(0.55, 'rgba(255, 130, 50, 0.18)');
+    sunGlow.addColorStop(1, 'rgba(255, 120, 40, 0)');
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath(); ctx.arc(sunX, sunY, 240, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Warm sunlit clouds with golden under-rim
+    clouds.forEach(c => {
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 232, 200, ${c.alpha})`;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x - c.w * 0.25, c.y + 4, c.w * 0.32, c.h * 0.38, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x + c.w * 0.28, c.y + 5, c.w * 0.3, c.h * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(255, 180, 100, ${c.alpha * 0.55})`;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y + c.h * 0.22, c.w * 0.44, c.h * 0.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Sunlit atmospheric dust motes
+    dustMotes.forEach(d => {
+      ctx.fillStyle = `rgba(255, 232, 165, ${d.alpha})`;
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Wind streaks
+    ctx.strokeStyle = 'rgba(255, 244, 224, 0.2)';
+    ctx.lineWidth = 1.6;
+    const wx = Math.cos(wind.angle);
+    const wy = Math.sin(wind.angle) * 0.55;
+    windStreaks.forEach(s => {
+      ctx.globalAlpha = s.alpha;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x + wx * s.len, s.y + wy * s.len);
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    // Distant festival kites
+    bgKites.forEach(bk => {
+      ctx.save();
+      ctx.translate(bk.x, bk.y);
+      ctx.scale(bk.scale, bk.scale);
+      ctx.rotate(Math.sin(bk.phase) * 0.24);
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = bk.spec.primary;
+      ctx.beginPath();
+      ctx.moveTo(0, -24); ctx.lineTo(22, 0); ctx.lineTo(0, 24); ctx.lineTo(-22, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, 24); ctx.lineTo(-8, 120); ctx.stroke();
+      ctx.restore();
+    });
+
+    // Flapping birds
+    ctx.strokeStyle = 'rgba(24, 14, 18, 0.6)';
+    ctx.lineWidth = 1.9;
+    birds.forEach(b => {
+      const flap = Math.sin(b.phase) * 4.2 * b.scale;
+      ctx.beginPath();
+      ctx.moveTo(b.x - 8 * b.scale, b.y + flap);
+      ctx.quadraticCurveTo(b.x - 3 * b.scale, b.y - 3.5 * b.scale, b.x, b.y);
+      ctx.quadraticCurveTo(b.x + 3 * b.scale, b.y - 3.5 * b.scale, b.x + 8 * b.scale, b.y + flap);
+      ctx.stroke();
+    });
+
+    // Nahargarh-style Aravalli hills & distant fort ramparts
+    const p1 = -(cam.x - WORLD_W / 2) * 0.08;
+    ctx.fillStyle = 'rgba(88, 44, 38, 0.68)';
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = -100; x <= W + 100; x += 80) {
+      const h = Math.sin((x - p1) * 0.0055) * 32 + Math.cos((x - p1) * 0.014) * 16;
+      ctx.lineTo(x, H - 190 + h);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Hawa Mahal Inspired Palace Silhouette (terracotta pink sandstone)
+    const palX = W * 0.5 - (cam.x - WORLD_W / 2) * 0.14;
+    const palY = H - 118;
+    ctx.fillStyle = '#73312e';
+    ctx.fillRect(palX - 130, palY - 76, 260, 98);
+    // Top ornate parapet
+    ctx.fillStyle = '#8a3e38';
+    ctx.fillRect(palX - 134, palY - 82, 268, 8);
+    // Tiered jharokha domes
+    for (let i = -4; i <= 4; i++) {
+      const dx = palX + i * 28;
+      const dh = (4 - Math.abs(i)) * 11 + 16;
+      ctx.fillStyle = '#692a28';
+      ctx.beginPath();
+      ctx.moveTo(dx - 12, palY - 82);
+      ctx.quadraticCurveTo(dx, palY - 82 - dh, dx + 12, palY - 82);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Glowing jharokha lattice windows
+    ctx.fillStyle = 'rgba(255, 206, 128, 0.48)';
+    for (let r = 0; r < 3; r++) {
+      for (let c = -6; c <= 6; c++) {
+        ctx.fillRect(palX + c * 18 - 3, palY - 64 + r * 19, 6, 10);
+      }
+    }
+
+    // Foreground Jaipur Rooftops + festive bunting + tiny flyer silhouettes
+    const p2 = -(cam.x - WORLD_W / 2) * 0.28;
+    const blocks = [
+      { w: 124, h: 112, hasFlyer: true }, { w: 96, h: 86, hasFlyer: false },
+      { w: 142, h: 126, hasFlyer: true }, { w: 84, h: 74, hasFlyer: false },
+      { w: 116, h: 102, hasFlyer: false }, { w: 132, h: 95, hasFlyer: true },
+      { w: 98, h: 120, hasFlyer: false }, { w: 128, h: 88, hasFlyer: true }
+    ];
+    let rx = ((p2 % 920) + 920) % 920 - 920;
+    let prevTop = null;
+    while (rx < W + 220) {
+      for (const b of blocks) {
+        const bx = rx;
+        const by = H - b.h;
+        // Festive bunting between adjacent roofs
+        if (prevTop && Math.abs(bx - prevTop.x) < 120) {
+          ctx.strokeStyle = 'rgba(255, 196, 90, 0.38)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(prevTop.x, prevTop.y + 2);
+          ctx.quadraticCurveTo((prevTop.x + bx) / 2, Math.max(prevTop.y, by) + 18, bx, by + 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#25151d';
+        ctx.fillRect(bx, by, b.w - 6, b.h + 24);
+        ctx.fillStyle = '#4a292b';
+        ctx.fillRect(bx - 2, by, b.w - 2, 7);
+        // Tiny railing posts
+        ctx.fillStyle = '#3c2126';
+        for (let px = bx + 6; px < bx + b.w - 14; px += 14) {
+          ctx.fillRect(px, by - 7, 3, 7);
+        }
+        // Tiny rooftop kite flyer silhouette
+        if (b.hasFlyer) {
+          const fx = bx + b.w * 0.5;
+          ctx.fillStyle = '#140b10';
+          ctx.beginPath(); ctx.arc(fx, by - 18, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(fx - 2.5, by - 14, 5, 12);
+          ctx.strokeStyle = '#140b10'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(fx, by - 12); ctx.lineTo(fx + 8, by - 22); ctx.stroke();
+        }
+        // Warm illuminated house windows
+        ctx.fillStyle = 'rgba(255, 190, 95, 0.42)';
+        if (b.h > 84) {
+          ctx.fillRect(bx + 18, by + 24, 12, 16);
+          ctx.fillRect(bx + b.w - 38, by + 24, 12, 16);
+        }
+        prevTop = { x: bx + b.w - 8, y: by };
+        rx += b.w;
+      }
+    }
+  }
+
+  function drawKite(k, isCut = false) {
+    ctx.save();
+    if (k.invisTimer > 0 && k.isPlayer) {
+      ctx.globalAlpha = 0.34;
+    } else if (k.invisTimer > 0) {
+      ctx.globalAlpha = 0.1;
+    }
+
+    // Flowing cloth tail with ribbons
+    if (k.tail && k.tail.length > 1) {
+      ctx.strokeStyle = k.spec.primary;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(k.tail[0].x, k.tail[0].y);
+      for (let i = 1; i < k.tail.length; i++) ctx.lineTo(k.tail[i].x, k.tail[i].y);
+      ctx.stroke();
+      for (let i = 2; i < k.tail.length; i += 2) {
+        ctx.fillStyle = i % 4 === 0 ? k.spec.accent : k.spec.secondary;
+        ctx.beginPath(); ctx.arc(k.tail[i].x, k.tail[i].y, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    ctx.translate(k.x, k.y);
+    ctx.rotate(k.angle);
+
+    // Auras
+    if (!isCut && k.magnetTimer > 0) {
+      const pulse = (Math.sin(performance.now() * 0.008) + 1) * 0.5;
+      ctx.strokeStyle = `rgba(96, 165, 250, ${0.4 + pulse * 0.35})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, 0, 40 + pulse * 26, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(244, 63, 94, ${0.28 + pulse * 0.25})`;
+      ctx.beginPath(); ctx.arc(0, 0, 62 + pulse * 28, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (!isCut && k.shieldTimer > 0) {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+      ctx.strokeStyle = '#67e8f9';
+      ctx.lineWidth = 3.2;
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+    if (!isCut && k.isBoss) {
+      const pulse = (Math.sin(performance.now() * 0.016) + 1) * 0.5;
+      ctx.strokeStyle = `rgba(250, 204, 21, ${0.65 + pulse * 0.35})`;
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#f59e0b';
+      ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(0, 0, 42 + pulse * 8, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(220, 38, 38, ${0.5 + pulse * 0.4})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, 0, 33 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.shadowBlur = 0;
+    } else if (!isCut && k.aiPersona === 'very_aggressive') {
+      const pulse = (Math.sin(performance.now() * 0.012) + 1) * 0.5;
+      ctx.strokeStyle = `rgba(239, 68, 68, ${0.42 + pulse * 0.36})`;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(0, 0, 35 + pulse * 5, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (!isCut && k.pulling) {
+      // Subtle taut energy shimmer when pulling KHEENCH
+      ctx.strokeStyle = k.isPlayer ? 'rgba(255, 224, 120, 0.72)' : 'rgba(255, 110, 90, 0.72)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(-22, 14); ctx.lineTo(-28, 30); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(22, 14); ctx.lineTo(28, 30); ctx.stroke();
+    }
+    if (!isCut && k.dashTimer > 0) {
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-18, 12); ctx.lineTo(-28, 40);
+      ctx.moveTo(0, 18); ctx.lineTo(0, 48);
+      ctx.moveTo(18, 12); ctx.lineTo(28, 40);
+      ctx.stroke();
+    }
+
+    // Subtle shadow for depth
+    ctx.save();
+    ctx.translate(4, 6);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath(); ctx.moveTo(0, -29); ctx.lineTo(26, 0); ctx.lineTo(0, 27); ctx.lineTo(-26, 0); ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Main kite body
+    ctx.fillStyle = k.spec.primary;
+    ctx.beginPath();
+    ctx.moveTo(0, -29); ctx.lineTo(26, 0); ctx.lineTo(0, 27); ctx.lineTo(-26, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Pattern clipped inside kite
+    ctx.save();
+    ctx.clip();
+    if (k.spec.pattern === 'sunburst') {
+      ctx.fillStyle = k.spec.secondary;
+      ctx.beginPath(); ctx.moveTo(0, -29); ctx.lineTo(26, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = k.spec.accent;
+      ctx.beginPath(); ctx.arc(0, -4, 9, 0, Math.PI * 2); ctx.fill();
+    } else if (k.spec.pattern === 'stripes') {
+      ctx.fillStyle = k.spec.secondary;
+      for (let y = -32; y < 32; y += 12) {
+        ctx.beginPath();
+        ctx.moveTo(-30, y); ctx.lineTo(30, y - 10); ctx.lineTo(30, y - 4); ctx.lineTo(-30, y + 6);
+        ctx.closePath(); ctx.fill();
+      }
+    } else if (k.spec.pattern === 'chevron') {
+      ctx.fillStyle = k.spec.secondary;
+      ctx.beginPath(); ctx.moveTo(-26, -6); ctx.lineTo(0, -22); ctx.lineTo(26, -6); ctx.lineTo(26, 4); ctx.lineTo(0, -12); ctx.lineTo(-26, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = k.spec.accent;
+      ctx.beginPath(); ctx.moveTo(0, 27); ctx.lineTo(14, 12); ctx.lineTo(0, 2); ctx.lineTo(-14, 12); ctx.closePath(); ctx.fill();
+    } else if (k.spec.pattern === 'diamond') {
+      ctx.fillStyle = k.spec.secondary;
+      ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(14, 0); ctx.lineTo(0, 16); ctx.lineTo(-14, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = k.spec.accent;
+      ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = k.spec.secondary;
+      ctx.fillRect(0, -30, 30, 30);
+      ctx.fillStyle = k.spec.accent;
+      ctx.fillRect(-30, 0, 30, 30);
+    }
+    ctx.restore();
+
+    // Trim border
+    ctx.strokeStyle = k.spec.trim;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(0, -29); ctx.lineTo(26, 0); ctx.lineTo(0, 27); ctx.lineTo(-26, 0); ctx.closePath();
+    ctx.stroke();
+
+    // Bamboo spine & bow
+    ctx.strokeStyle = k.spec.trim;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(0, -29); ctx.lineTo(0, 27); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-26, 0); ctx.quadraticCurveTo(0, -15, 26, 0); ctx.stroke();
+
+    // Bottom puchh tab
+    ctx.fillStyle = k.spec.secondary;
+    ctx.beginPath(); ctx.moveTo(0, 25); ctx.lineTo(-8, 35); ctx.lineTo(8, 35); ctx.closePath(); ctx.fill();
+
+    ctx.restore();
+
+    // Name tag + miniature maanja bar when fighting!
+    if (!isCut) {
+      ctx.save();
+      ctx.font = '700 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      const prefix = k.isPlayer ? '' : (k.aiPersona === 'very_aggressive' ? '🔥 ' : (k.aiPersona === 'defensive' ? '🛡 ' : '⚔ '));
+      const badge = prefix + k.name + (k.pulling && !k.isPlayer ? ' ⚡' : '');
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillText(badge, k.x + 1, k.y - 38);
+      ctx.fillStyle = k.isPlayer ? '#67e8f9' : (k.aiPersona === 'very_aggressive' ? '#fb7185' : (k.aiPersona === 'defensive' ? '#93c5fd' : '#fdba74'));
+      ctx.fillText(badge, k.x, k.y - 39);
+
+      if (k.peinchHeat > 0.04) {
+        const bw = 42;
+        const pct = Math.max(0, 1 - k.peinchHeat);
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(k.x - bw / 2, k.y - 34, bw, 5);
+        ctx.fillStyle = pct < 0.4 ? '#ef4444' : '#facc15';
+        ctx.fillRect(k.x - bw / 2 + 1, k.y - 33, (bw - 2) * pct, 3);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawString(k) {
+    const nodes = k.stringNodes;
+    if (!nodes || nodes.length < 2) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (k.shieldTimer > 0) {
+      ctx.strokeStyle = '#67e8f9';
+      ctx.lineWidth = 2.8;
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 12;
+    } else if (k.peinchHeat > 0.55) {
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = '#ef4444';
+      ctx.shadowBlur = 10;
+    } else if (k.pulling) {
+      ctx.strokeStyle = k.isPlayer ? '#fef08a' : '#fdba74';
+      ctx.lineWidth = k.isPlayer ? 2.4 : 1.7;
+    } else {
+      ctx.strokeStyle = k.isPlayer ? 'rgba(255, 246, 229, 0.78)' : 'rgba(255, 255, 255, 0.38)';
+      ctx.lineWidth = 1.45;
+    }
+
+    // Smooth curve through all simulated Verlet/catenary nodes
+    ctx.beginPath();
+    ctx.moveTo(nodes[0].x, nodes[0].y);
+    for (let i = 1; i < nodes.length - 1; i++) {
+      const mx = (nodes[i].x + nodes[i + 1].x) * 0.5;
+      const my = (nodes[i].y + nodes[i + 1].y) * 0.5;
+      ctx.quadraticCurveTo(nodes[i].x, nodes[i].y, mx, my);
+    }
+    ctx.lineTo(nodes[nodes.length - 1].x, nodes[nodes.length - 1].y);
+    ctx.stroke();
+
+    // Subtle glowing knot dot when locked in a peinch
+    if (k.lockKnot && k.isPlayer) {
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = '#facc15';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(k.lockKnot.x, k.lockKnot.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPowerup(p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    const pulse = 1 + Math.sin(p.bob * 2.2) * 0.1;
+    ctx.scale(pulse, pulse);
+
+    if (p.type === 'energy') {
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.28)';
+      ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0ea5e9';
+      ctx.strokeStyle = '#bae6fd';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('⚡', 0, 0.5);
+    } else if (p.type === 'vajra') {
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.3)';
+      ctx.beginPath(); ctx.arc(0, 0, 27, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(2, -14); ctx.lineTo(-10, 1); ctx.lineTo(-1, 1);
+      ctx.lineTo(-4, 14); ctx.lineTo(10, -2); ctx.lineTo(1, -2);
+      ctx.closePath(); ctx.fill();
+    } else if (p.type === 'adrishya') {
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.26)';
+      ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(10, 0); ctx.lineTo(0, 11); ctx.lineTo(-10, 0); ctx.closePath(); ctx.fill();
+    } else if (p.type === 'aakarshan') {
+      ctx.fillStyle = 'rgba(96, 165, 250, 0.26)';
+      ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🧲', 0, 1);
+    }
+    ctx.restore();
+  }
+
+  function drawCharkhiForeground() {
+    if (mode !== 'playing' && mode !== 'paused') return;
+    const jx = spoolShake > 0 ? (Math.random() - 0.5) * spoolShake : 0;
+    const jy = spoolShake > 0 ? (Math.random() - 0.5) * spoolShake * 0.6 : 0;
+    const cx = W / 2 + jx;
+    const cy = H - 24 + jy;
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Hands holding wooden rod (matching Slide 6)
+    ctx.fillStyle = '#a0603c';
+    ctx.beginPath(); ctx.ellipse(-56, 2, 16, 11, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(56, 2, 16, 11, 0.2, 0, Math.PI * 2); ctx.fill();
+
+    // Handle rod
+    ctx.fillStyle = '#5c331d';
+    ctx.fillRect(-62, -5, 124, 10);
+
+    // Side discs with wood grain
+    ctx.fillStyle = '#8b4513';
+    ctx.strokeStyle = '#3f1e08';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(-36, 0, 10, 29, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(36, 0, 10, 29, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Thread cylinder
+    ctx.fillStyle = player ? player.spec.secondary : '#2dd4bf';
+    ctx.globalAlpha = 0.88;
+    ctx.fillRect(-32, -22, 64, 44);
+    ctx.globalAlpha = 1;
+
+    // Fast spinning thread glints
+    ctx.strokeStyle = 'rgba(255,255,255,0.52)';
+    ctx.lineWidth = 1.7;
+    for (let i = -3; i <= 3; i++) {
+      const yy = Math.sin(spoolAngle + i * 0.95) * 19;
+      ctx.beginPath(); ctx.moveTo(-31, yy); ctx.lineTo(31, yy); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawEdgeIndicators() {
+    if (mode !== 'playing' || !player) return;
+    enemies.forEach(e => {
+      if (!e.alive) return;
+      const sx = e.x - cam.x + W / 2;
+      const sy = e.y - cam.y + H / 2;
+      if (sx > 24 && sx < W - 24 && sy > 24 && sy < H - 24) return;
+      const ang = Math.atan2(sy - H / 2, sx - W / 2);
+      const ex = Math.max(24, Math.min(W - 24, W / 2 + Math.cos(ang) * (W / 2 - 28)));
+      const ey = Math.max(64, Math.min(H - 64, H / 2 + Math.sin(ang) * (H / 2 - 64)));
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(ang);
+      ctx.fillStyle = e.spec.primary;
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -6); ctx.lineTo(-6, 6); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  function render() {
+    ctx.save();
+    drawSkyAndJaipurBackdrop();
+
+    if (mode === 'playing' || mode === 'paused' || mode === 'gameover') {
+      const shX = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake : 0;
+      const shY = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake : 0;
+
+      ctx.save();
+      ctx.translate(W / 2 - cam.x + shX, H / 2 - cam.y + shY);
+
+      enemies.forEach(e => { if (e.alive) drawString(e); });
+      if (player && player.alive) drawString(player);
+
+      powerups.forEach(drawPowerup);
+
+      // Speed lines during KHEENCH
+      speedLines.forEach(sl => {
+        ctx.save();
+        ctx.globalAlpha = sl.life / 0.2;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sl.x, sl.y); ctx.lineTo(sl.x + sl.vx * 0.12, sl.y + sl.vy * 0.12); ctx.stroke();
+        ctx.restore();
+      });
+
+      enemies.forEach(e => { if (e.alive) drawKite(e, false); });
+      if (player && player.alive) drawKite(player, false);
+      cutKites.forEach(ck => drawKite(ck, true));
+
+      peinchSparks.forEach(sp => {
+        ctx.save();
+        ctx.globalAlpha = sp.life / 0.18;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+
+      lightnings.forEach(l => {
+        ctx.save();
+        ctx.globalAlpha = l.life / 0.48;
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 6.5;
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 24;
+        ctx.beginPath();
+        ctx.moveTo(l.x1, l.y1);
+        for (let i = 1; i < 8; i++) {
+          const t = i / 8;
+          ctx.lineTo(l.x1 + (l.x2 - l.x1) * t + (Math.random() - 0.5) * 48, l.y1 + (l.y2 - l.y1) * t);
+        }
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      particles.forEach(pt => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+
+      floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        ctx.font = `800 ${ft.size}px 'Baloo 2', Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+
+      ctx.restore();
+
+      drawEdgeIndicators();
+      drawCharkhiForeground();
+
+      if (cam.flash > 0) {
+        ctx.fillStyle = `rgba(255, 250, 210, ${cam.flash * 0.48})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    render();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // --- EVENTS ---
+  function setGameMode(m) {
+    gameMode = m;
+    modeFestivalBtn.classList.toggle('selected', m === 'festival');
+    modeLastKiteBtn.classList.toggle('selected', m === 'lastkite');
+    modeOnlineBtn.classList.toggle('selected', m === 'online');
+    onlineConfig.classList.toggle('show', m === 'online');
+    if (m === 'festival') {
+      modeDesc.textContent = 'Compete in a lively Jaipur rooftop festival with dynamic 1v1 duels.';
+    } else if (m === 'lastkite') {
+      modeDesc.textContent = 'Pure 1v1 gauntlet: defeat 6 progressively tougher rivals to face MAHARAJA.';
+    } else {
+      modeDesc.textContent = 'Real-time multiplayer over your own hosted WebSocket server.';
+    }
+  }
+  modeFestivalBtn.addEventListener('click', () => setGameMode('festival'));
+  modeLastKiteBtn.addEventListener('click', () => setGameMode('lastkite'));
+  modeOnlineBtn.addEventListener('click', () => setGameMode('online'));
+
+  function setOnlineRole(r, preserveStatus = false) {
+    onlineRole = r;
+    olRoleHostBtn.classList.toggle('selected', r === 'host');
+    olRoleJoinBtn.classList.toggle('selected', r === 'join');
+    hostOnlyOptions.classList.toggle('hidden', r !== 'host');
+    if (gameMode === 'online' && !preserveStatus) {
+      onlineStatus.className = 'online-status';
+      if (r === 'host') {
+        onlineStatus.textContent = 'Host: run the server from patangbaaz-online.zip, pick mode & rounds, then tap PLAY.';
+      } else {
+        onlineStatus.textContent = 'Join: enter the host URL & room code to join the ongoing match directly.';
+      }
+    }
+    if (gameMode === 'online') {
+      if (r === 'join') {
+        modeDesc.textContent = 'Join an ongoing online match—mode and rounds sync automatically from the host.';
+      } else {
+        setOnlineSubMode(onlineSubMode);
+      }
+    }
+  }
+  olRoleHostBtn.addEventListener('click', () => setOnlineRole('host'));
+  olRoleJoinBtn.addEventListener('click', () => {
+    setOnlineRole('join');
+    fetchLiveRooms();
+  });
+
+  async function fetchLiveRooms() {
+    if (!isHostedHttp || !onlineRoomsWrap || !onlineRoomsList) return;
+    if (gameMode !== 'online' || onlineRole !== 'join' || mode !== 'menu') {
+      onlineRoomsWrap.classList.remove('show');
+      return;
+    }
+    try {
+      const res = await fetch('/api/rooms', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const rooms = Array.isArray(data.rooms) ? data.rooms : [];
+      if (rooms.length === 0) {
+        onlineRoomsWrap.classList.remove('show');
+        return;
+      }
+      onlineRoomsList.innerHTML = rooms.map(r => {
+        const isR = r.mode === 'kite_royale';
+        const tag = isR ? `👑 Royale R${r.currentRound}/${r.totalRounds}` : 'Festival Fights';
+        return `<button type="button" class="room-chip ${isR ? 'royale' : ''}" data-code="${escHtml(r.code)}">${escHtml(r.code)} • ${tag} (${r.players})</button>`;
+      }).join('');
+      onlineRoomsList.querySelectorAll('.room-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          roomCodeInput.value = btn.dataset.code;
+          onlineStatus.className = 'online-status ok';
+          onlineStatus.textContent = `Selected live room ${btn.dataset.code}. Tap FLY NOW!`;
+        });
+      });
+      onlineRoomsWrap.classList.add('show');
+    } catch (e) {}
+  }
+
+  function startRoomsPolling() {
+    if (roomsPollTimer) clearInterval(roomsPollTimer);
+    if (!isHostedHttp) return;
+    fetchLiveRooms();
+    roomsPollTimer = setInterval(fetchLiveRooms, 5000);
+  }
+
+  if (toggleCustomUrlBtn && serverUrlWrap) {
+    toggleCustomUrlBtn.addEventListener('click', () => {
+      const hidden = serverUrlWrap.classList.toggle('hidden-cloud');
+      const roomCol = roomCodeInput && roomCodeInput.parentElement;
+      if (roomCol) roomCol.style.gridColumn = hidden ? '1 / -1' : 'auto';
+      toggleCustomUrlBtn.textContent = hidden ? 'Custom Server URL' : 'Hide Server URL';
+    });
+  }
+
+  if (copyInviteBtn) {
+    copyInviteBtn.addEventListener('click', async () => {
+      const room = sanitizeRoom(roomCodeInput.value);
+      roomCodeInput.value = room;
+      const inviteUrl = isHostedHttp
+        ? `${location.origin}${location.pathname}?room=${encodeURIComponent(room)}`
+        : `${serverUrlInput.value}?room=${encodeURIComponent(room)}`;
+      try {
+        await navigator.clipboard.writeText(inviteUrl);
+        onlineStatus.className = 'online-status ok';
+        onlineStatus.textContent = `Invite link copied! Room ${room}`;
+      } catch (e) {
+        onlineStatus.className = 'online-status';
+        onlineStatus.textContent = `Share: ${inviteUrl}`;
+      }
+    });
+  }
+
+  // Auto-open Online → Join Match when opened via ?room=CODE invite link
+  try {
+    const urlParams = new URLSearchParams(location.search);
+    const inviteRoom = urlParams.get('room');
+    if (inviteRoom) {
+      roomCodeInput.value = sanitizeRoom(inviteRoom);
+      setGameMode('online');
+      setOnlineRole('join');
+      onlineStatus.className = 'online-status ok';
+      onlineStatus.textContent = `Invite loaded for room ${roomCodeInput.value} — enter your name and tap FLY NOW!`;
+    }
+  } catch (e) {}
+  startRoomsPolling();
+
+  function setOnlineSubMode(sm) {
+    onlineSubMode = sm;
+    olSubFestivalBtn.classList.toggle('selected', sm === 'festival_fights');
+    olSubRoyaleBtn.classList.toggle('selected', sm === 'kite_royale');
+    royaleRoundsRow.classList.toggle('show', sm === 'kite_royale');
+    if (gameMode === 'online') {
+      modeDesc.textContent = sm === 'kite_royale'
+        ? `Kite Royale: ${royaleTotalRounds} elimination rounds. Last kite flying each round earns 1 point!`
+        : 'Festival Fights: drop-in online rooftop duels ranked by Peinch, Streak & Kites Lost.';
+    }
+  }
+  olSubFestivalBtn.addEventListener('click', () => setOnlineSubMode('festival_fights'));
+  olSubRoyaleBtn.addEventListener('click', () => setOnlineSubMode('kite_royale'));
+  roundOptBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      royaleTotalRounds = parseInt(btn.dataset.rounds, 10) || 5;
+      roundOptBtns.forEach(b => b.classList.toggle('selected', b === btn));
+      setOnlineSubMode(onlineSubMode);
+    });
+  });
+
+  document.getElementById('playBtn').addEventListener('click', startGame);
+  document.getElementById('playAgainBtn').addEventListener('click', startGame);
+  document.getElementById('restartPauseBtn').addEventListener('click', startGame);
+
+  function goHome() {
+    closeNet();
+    mode = 'menu';
+    hud.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    gameOverOverlay.classList.add('hidden');
+    dangerVignette.style.opacity = '0';
+    menuOverlay.classList.remove('hidden');
+  }
+  document.getElementById('menuBtn').addEventListener('click', goHome);
+  document.getElementById('homePauseBtn').addEventListener('click', goHome);
+
+  function togglePause() {
+    if (mode === 'playing') {
+      mode = 'paused';
+      if (gameMode === 'online') {
+        pointerDown = false;
+        pointerActive = false;
+        kheenchBtnHeld = false;
+        kheenchBtn.classList.remove('pulling');
+        if (pauseSubtitle) pauseSubtitle.textContent = 'Online match stays live — your kite drifts idle and can be cut.';
+      } else {
+        if (pauseSubtitle) pauseSubtitle.textContent = 'Catch your breath — rival flyers are hunting.';
+      }
+      pauseOverlay.classList.remove('hidden');
+    } else if (mode === 'paused') {
+      mode = 'playing';
+      pauseOverlay.classList.add('hidden');
+    }
+  }
+  pauseBtn.addEventListener('click', togglePause);
+  document.getElementById('resumeBtn').addEventListener('click', togglePause);
+
+  muteBtn.addEventListener('click', () => {
+    sfx.init();
+    sfx.setMuted(!sfx.muted);
+    muteBtn.textContent = sfx.muted ? '🔇' : '🔊';
+  });
+
+  btnDash.addEventListener('click', () => triggerAbility('dash'));
+  btnSpeed.addEventListener('click', () => triggerAbility('speed'));
+  btnShield.addEventListener('click', () => triggerAbility('shield'));
+
+  const setKheench = (held) => {
+    kheenchBtnHeld = held;
+    kheenchBtn.classList.toggle('pulling', held);
+  };
+  kheenchBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); sfx.init(); setKheench(true); });
+  kheenchBtn.addEventListener('pointerup', (e) => { e.stopPropagation(); setKheench(false); });
+  kheenchBtn.addEventListener('pointerleave', () => setKheench(false));
+  kheenchBtn.addEventListener('pointercancel', () => setKheench(false));
+
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'Space' && mode === 'playing') {
+      e.preventDefault();
+      kheenchBtn.classList.add('pulling');
+    }
+    if (e.code === 'Digit1') triggerAbility('dash');
+    if (e.code === 'Digit2') triggerAbility('speed');
+    if (e.code === 'Digit3') triggerAbility('shield');
+    if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  });
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+    if (e.code === 'Space') kheenchBtn.classList.remove('pulling');
+  });
+
+  const isTouchMobile = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  if (isTouchMobile) {
+    const sub = kheenchBtn.querySelector('.kheench-sub');
+    if (sub) sub.textContent = 'HOLD';
+  }
+  let steerPointerId = null;
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') {
+      if (steerPointerId === null || e.pointerId === steerPointerId) {
+        steerPointerId = e.pointerId;
+        pointerActive = true;
+        pointerX = e.clientX;
+        pointerY = e.clientY;
+      }
+      return;
+    }
+    // PC / mouse behavior unchanged
+    pointerActive = true;
+    pointerX = e.clientX;
+    pointerY = e.clientY;
+  });
+  canvas.addEventListener('pointerdown', (e) => {
+    if (mode !== 'playing') return;
+    sfx.init();
+    if (e.pointerType === 'touch') {
+      // Touch: steering only — KHEENCH requires holding the left KHEENCH button!
+      steerPointerId = e.pointerId;
+      pointerActive = true;
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      return;
+    }
+    // PC / mouse behavior unchanged
+    pointerActive = true;
+    pointerDown = true;
+    pointerX = e.clientX;
+    pointerY = e.clientY;
+    kheenchBtn.classList.add('pulling');
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'touch') {
+      if (e.pointerId === steerPointerId) steerPointerId = null;
+      return;
+    }
+    pointerDown = false;
+    kheenchBtn.classList.remove('pulling');
+  });
+  window.addEventListener('pointercancel', (e) => {
+    if (e.pointerId === steerPointerId) steerPointerId = null;
+  });
+
+  window.addEventListener('load', () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    resize();
+    rafId = requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>

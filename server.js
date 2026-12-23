@@ -1,0 +1,551 @@
+// Patangbaaz Online — Cloud-Ready WebSocket & Static File Server (Render Singapore / LAN)
+// Supports two Online modes: "festival_fights" and "kite_royale" (round-based battle royale).
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { WebSocketServer } = require('ws');
+
+const PORT = Number(process.env.PORT) || 8080;
+const INDEX_FILE = path.join(__dirname, 'index.html');
+const WORLD_W = 2400;
+const WORLD_H = 1000;
+
+// Cache index.html in memory for instant cold-response serving after startup
+let cachedHtml = null;
+function loadIndexHtml() {
+  try {
+    cachedHtml = fs.readFileSync(INDEX_FILE);
+  } catch (err) {
+    console.error('Failed to read index.html:', err.message);
+    cachedHtml = null;
+  }
+}
+loadIndexHtml();
+
+const rooms = new Map();
+
+function sanitizeRoomCode(code) {
+  return String(code || 'JAIPUR').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12) || 'JAIPUR';
+}
+
+function clamp(v, min, max, fallback = 0) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return n < min ? min : (n > max ? max : n);
+}
+
+function getRoom(code) {
+  const key = sanitizeRoomCode(code);
+  if (!rooms.has(key)) {
+    rooms.set(key, {
+      code: key,
+      hostId: null,
+      mode: 'festival_fights', // 'festival_fights' | 'kite_royale'
+      totalRounds: 5,
+      currentRound: 1,
+      roundActive: false,
+      roundEnding: false,
+      matchOver: false,
+      nextRoundTimer: null,
+      players: new Map(),
+      wind: { angle: 0.14, speed: 48, targetAngle: 0.14, targetSpeed: 48, timer: 4 }
+    });
+  }
+  return rooms.get(key);
+}
+
+function pickSpreadSpawn(room, excludeId = null) {
+  let bestX = 240 + Math.random() * 1920;
+  let bestY = 250 + Math.random() * 310;
+  let bestMinDist = -1;
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const cx = 220 + Math.random() * 1960;
+    const cy = 230 + Math.random() * 330;
+    let minDist = Infinity;
+    room.players.forEach((other, oid) => {
+      if (oid === excludeId || other.alive === false) return;
+      const d = Math.hypot(cx - other.x, cy - other.y);
+      if (d < minDist) minDist = d;
+    });
+    if (minDist > bestMinDist) {
+      bestMinDist = minDist;
+      bestX = cx;
+      bestY = cy;
+    }
+  }
+  return { x: Math.round(bestX), y: Math.round(bestY) };
+}
+
+function broadcast(room, obj) {
+  if (room.players.size === 0) return;
+  const payload = JSON.stringify(obj);
+  room.players.forEach((pl) => {
+    if (pl.ws.readyState === 1) {
+      try { pl.ws.send(payload); } catch {}
+    }
+  });
+}
+
+function startRoyaleRound(room, roundNum) {
+  if (room.nextRoundTimer) {
+    clearTimeout(room.nextRoundTimer);
+    room.nextRoundTimer = null;
+  }
+  room.currentRound = roundNum;
+  room.roundActive = room.players.size >= 2;
+  room.roundEnding = false;
+  room.matchOver = false;
+
+  const spawns = {};
+  room.players.forEach((p) => { p.alive = false; });
+  room.players.forEach((p) => {
+    const sp = pickSpreadSpawn(room, p.id);
+    p.x = sp.x;
+    p.y = sp.y;
+    p.anchorX = sp.x;
+    p.vx = 0;
+    p.vy = 0;
+    p.angle = 0;
+    p.pulling = false;
+    p.shield = false;
+    p.invis = false;
+    p.dash = false;
+    p.peinchHeat = 0;
+    p.alive = true;
+    spawns[p.id] = sp;
+  });
+
+  broadcast(room, {
+    type: 'royale_round_start',
+    round: room.currentRound,
+    totalRounds: room.totalRounds,
+    spawns
+  });
+}
+
+function checkRoyaleRoundEnd(room) {
+  if (room.mode !== 'kite_royale' || !room.roundActive || room.roundEnding || room.matchOver) return;
+  const alivePlayers = [];
+  room.players.forEach((p) => {
+    if (p.alive) alivePlayers.push(p);
+  });
+
+  if (alivePlayers.length <= 1) {
+    room.roundEnding = true;
+    room.roundActive = false;
+
+    let winnerId = null;
+    let winnerName = null;
+    if (alivePlayers.length === 1) {
+      const winner = alivePlayers[0];
+      winner.points += 1;
+      winnerId = winner.id;
+      winnerName = winner.name;
+    }
+
+    broadcast(room, {
+      type: 'royale_round_end',
+      round: room.currentRound,
+      totalRounds: room.totalRounds,
+      winnerId,
+      winnerName
+    });
+
+    if (room.nextRoundTimer) clearTimeout(room.nextRoundTimer);
+    room.nextRoundTimer = setTimeout(() => {
+      room.nextRoundTimer = null;
+      if (room.players.size === 0) return;
+
+      if (room.currentRound >= room.totalRounds) {
+        room.matchOver = true;
+        room.roundEnding = false;
+        const standings = [];
+        room.players.forEach((p) => {
+          standings.push({
+            id: p.id,
+            name: p.name,
+            points: p.points,
+            pench: p.pench
+          });
+        });
+        standings.sort((a, b) => (b.points - a.points) || (b.pench - a.pench) || a.name.localeCompare(b.name));
+        broadcast(room, {
+          type: 'royale_match_end',
+          totalRounds: room.totalRounds,
+          standings
+        });
+      } else {
+        startRoyaleRound(room, room.currentRound + 1);
+      }
+    }, 3200);
+  }
+}
+
+function removePlayer(room, id) {
+  if (!room) return;
+  room.players.delete(id);
+  if (room.hostId === id) {
+    room.hostId = null;
+  }
+  if (room.players.size === 0) {
+    if (room.nextRoundTimer) {
+      clearTimeout(room.nextRoundTimer);
+      room.nextRoundTimer = null;
+    }
+    rooms.delete(room.code);
+  } else if (room.mode === 'kite_royale') {
+    checkRoyaleRoundEnd(room);
+  }
+}
+
+// HTTP server serves cached index.html, /health (Render), and /api/rooms (live lobby list)
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  const pathname = url.pathname;
+
+  if (pathname === '/health') {
+    let totalPlayers = 0;
+    rooms.forEach((r) => { totalPlayers += r.players.size; });
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*'
+    });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+    res.end(JSON.stringify({
+      ok: true,
+      rooms: rooms.size,
+      players: totalPlayers,
+      uptime: Math.round(process.uptime())
+    }));
+    return;
+  }
+
+  if (pathname === '/api/rooms') {
+    const list = [];
+    rooms.forEach((r) => {
+      if (r.players.size === 0) return;
+      list.push({
+        code: r.code,
+        mode: r.mode,
+        players: r.players.size,
+        currentRound: r.currentRound,
+        totalRounds: r.totalRounds,
+        roundActive: r.roundActive,
+        matchOver: r.matchOver
+      });
+    });
+    list.sort((a, b) => b.players - a.players || a.code.localeCompare(b.code));
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*'
+    });
+    res.end(JSON.stringify({ ok: true, rooms: list }));
+    return;
+  }
+
+  if (!cachedHtml) loadIndexHtml();
+  if (!cachedHtml) {
+    res.writeHead(500, { 'Content-Type': 'text/plain' });
+    res.end('Missing index.html');
+    return;
+  }
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'public, max-age=60'
+  });
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
+  }
+  res.end(cachedHtml);
+});
+
+const wss = new WebSocketServer({ server, perMessageDeflate: false, maxPayload: 16 * 1024 });
+
+wss.on('connection', (ws) => {
+  const id = crypto.randomUUID().slice(0, 8);
+  ws.isAlive = true;
+  let activeRoom = null;
+
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
+
+  ws.send(JSON.stringify({ type: 'welcome', id }));
+
+  ws.on('message', (raw) => {
+    ws.isAlive = true;
+    let msg = null;
+    try {
+      msg = JSON.parse(String(raw));
+    } catch {
+      return;
+    }
+    if (!msg || typeof msg !== 'object') return;
+
+    if (msg.type === 'join') {
+      if (activeRoom) {
+        removePlayer(activeRoom, id);
+      }
+      activeRoom = getRoom(msg.room);
+
+      const reqRole = msg.role === 'host' ? 'host' : 'join';
+      const reqMode = msg.onlineMode === 'kite_royale' ? 'kite_royale' : 'festival_fights';
+      const reqRounds = Math.max(1, Math.min(20, parseInt(msg.totalRounds, 10) || 5));
+
+      if (reqRole === 'host' && activeRoom.players.size > 0 && !activeRoom.matchOver) {
+        ws.send(JSON.stringify({
+          type: 'host_exists',
+          room: activeRoom.code,
+          onlineMode: activeRoom.mode,
+          totalRounds: activeRoom.totalRounds,
+          message: 'Server already hosted, please use the Join option.'
+        }));
+        activeRoom = null;
+        return;
+      }
+
+      if (activeRoom.players.size === 0) {
+        activeRoom.hostId = id;
+        activeRoom.mode = reqMode;
+        activeRoom.totalRounds = reqRounds;
+        activeRoom.currentRound = 1;
+        activeRoom.roundActive = false;
+        activeRoom.roundEnding = false;
+        activeRoom.matchOver = false;
+        if (activeRoom.nextRoundTimer) {
+          clearTimeout(activeRoom.nextRoundTimer);
+          activeRoom.nextRoundTimer = null;
+        }
+      } else if (activeRoom.mode === 'kite_royale' && activeRoom.matchOver) {
+        activeRoom.totalRounds = reqRounds;
+        activeRoom.currentRound = 1;
+        activeRoom.roundActive = false;
+        activeRoom.roundEnding = false;
+        activeRoom.matchOver = false;
+        activeRoom.players.forEach((pl) => {
+          pl.points = 0;
+          pl.pench = 0;
+          pl.streak = 0;
+          pl.lost = 0;
+          pl.alive = true;
+        });
+      }
+
+      const sp = pickSpreadSpawn(activeRoom, id);
+      const joinAlive = (activeRoom.mode === 'kite_royale' && (activeRoom.roundActive || activeRoom.roundEnding)) ? false : true;
+
+      activeRoom.players.set(id, {
+        id,
+        ws,
+        name: String(msg.name || 'Patangbaaz').trim().slice(0, 16) || 'Patangbaaz',
+        kiteId: String(msg.kiteId || 'jaipur').slice(0, 20),
+        x: sp.x,
+        y: sp.y,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        anchorX: sp.x,
+        pulling: false,
+        shield: false,
+        invis: false,
+        dash: false,
+        peinchHeat: 0,
+        score: 0,
+        points: 0,
+        pench: activeRoom.mode === 'kite_royale' ? 0 : Math.max(0, parseInt(msg.pench, 10) || 0),
+        streak: activeRoom.mode === 'kite_royale' ? 0 : Math.max(0, parseInt(msg.streak, 10) || 0),
+        lost: activeRoom.mode === 'kite_royale' ? 0 : Math.max(0, parseInt(msg.lost, 10) || 0),
+        alive: joinAlive
+      });
+
+      ws.send(JSON.stringify({
+        type: 'joined',
+        id,
+        room: activeRoom.code,
+        x: sp.x,
+        y: sp.y,
+        onlineMode: activeRoom.mode,
+        currentRound: activeRoom.currentRound,
+        totalRounds: activeRoom.totalRounds,
+        roundActive: activeRoom.roundActive,
+        matchOver: activeRoom.matchOver,
+        alive: joinAlive
+      }));
+
+      if (
+        activeRoom.mode === 'kite_royale' &&
+        !activeRoom.roundActive &&
+        !activeRoom.roundEnding &&
+        !activeRoom.matchOver &&
+        activeRoom.players.size >= 2
+      ) {
+        startRoyaleRound(activeRoom, 1);
+      }
+      return;
+    }
+
+    if (!activeRoom) return;
+    const p = activeRoom.players.get(id);
+    if (!p) return;
+
+    if (msg.type === 'update') {
+      p.x = clamp(msg.x, 0, WORLD_W, p.x);
+      p.y = clamp(msg.y, 0, WORLD_H, p.y);
+      p.vx = clamp(msg.vx, -1200, 1200, 0);
+      p.vy = clamp(msg.vy, -1200, 1200, 0);
+      p.angle = clamp(msg.angle, -Math.PI * 2, Math.PI * 2, 0);
+      p.anchorX = clamp(msg.anchorX, 0, WORLD_W, p.x);
+      p.pulling = !!msg.pulling;
+      p.shield = !!msg.shield;
+      p.invis = !!msg.invis;
+      p.dash = !!msg.dash;
+      p.peinchHeat = clamp(msg.peinchHeat, 0, 1.5, 0);
+      p.score = clamp(msg.score, 0, 9999999, 0);
+      if (activeRoom.mode === 'kite_royale') {
+        // One-way safety sync: client may confirm elimination (true -> false), never self-revive
+        if (msg.alive === false && p.alive) {
+          p.alive = false;
+          p.streak = 0;
+          checkRoyaleRoundEnd(activeRoom);
+        }
+      } else {
+        p.alive = msg.alive !== false;
+      }
+    } else if (msg.type === 'vajra' && msg.victimId) {
+      const victim = activeRoom.players.get(String(msg.victimId));
+      if (!victim || !victim.alive) return;
+      const dmg = clamp(msg.damage, 0.15, 0.85, 0.45);
+      broadcast(activeRoom, {
+        type: 'vajra',
+        attackerId: id,
+        attackerName: p.name,
+        victimId: victim.id,
+        damage: dmg
+      });
+    } else if (msg.type === 'cut' && msg.victimId) {
+      const victim = activeRoom.players.get(String(msg.victimId));
+      if (!victim || !victim.alive) return;
+      const reportedKiller = msg.killerId ? activeRoom.players.get(String(msg.killerId)) : null;
+      const killer = (reportedKiller && reportedKiller.id !== victim.id) ? reportedKiller : p;
+      if (killer.id !== victim.id) {
+        killer.pench += 1;
+        killer.streak += 1;
+      }
+      victim.lost += 1;
+      victim.streak = 0;
+      victim.alive = false;
+      broadcast(activeRoom, {
+        type: 'cut',
+        killerId: killer.id,
+        killerName: killer.name,
+        victimId: victim.id
+      });
+      if (activeRoom.mode === 'kite_royale') {
+        checkRoyaleRoundEnd(activeRoom);
+      }
+    }
+  });
+
+  ws.on('close', () => {
+    removePlayer(activeRoom, id);
+    activeRoom = null;
+  });
+
+  ws.on('error', () => {
+    removePlayer(activeRoom, id);
+    activeRoom = null;
+  });
+});
+
+// Keep-alive ping every 15s to kill zombie sockets (prevents ghost players on Render/mobile)
+const pingTimer = setInterval(() => {
+  wss.clients.forEach((ws) => {
+    if (ws.isAlive === false) {
+      ws.terminate();
+      return;
+    }
+    ws.isAlive = false;
+    try { ws.ping(); } catch {}
+  });
+}, 15000);
+
+// Broadcast room wind + player snapshots at 20 Hz
+const tickTimer = setInterval(() => {
+  const dt = 0.05;
+  rooms.forEach((room) => {
+    if (room.players.size === 0) return;
+
+    room.wind.timer -= dt;
+    if (room.wind.timer <= 0) {
+      room.wind.timer = 4 + Math.random() * 4.5;
+      room.wind.targetAngle = (Math.random() - 0.5) * Math.PI * 1.4;
+      room.wind.targetSpeed = 36 + Math.random() * 72;
+    }
+    room.wind.angle += (room.wind.targetAngle - room.wind.angle) * dt * 0.65;
+    room.wind.speed += (room.wind.targetSpeed - room.wind.speed) * dt * 0.65;
+
+    if (room.mode === 'kite_royale') {
+      checkRoyaleRoundEnd(room);
+    }
+
+    const players = [];
+    room.players.forEach((p) => {
+      players.push({
+        id: p.id,
+        name: p.name,
+        kiteId: p.kiteId,
+        x: Math.round(p.x),
+        y: Math.round(p.y),
+        vx: Math.round(p.vx),
+        vy: Math.round(p.vy),
+        angle: Number(p.angle.toFixed(2)),
+        anchorX: Math.round(p.anchorX),
+        pulling: p.pulling,
+        shield: p.shield,
+        invis: p.invis,
+        dash: p.dash,
+        peinchHeat: Number(p.peinchHeat.toFixed(2)),
+        score: Math.floor(p.score),
+        points: p.points,
+        pench: p.pench,
+        streak: p.streak,
+        lost: p.lost,
+        alive: p.alive
+      });
+    });
+
+    broadcast(room, {
+      type: 'state',
+      onlineMode: room.mode,
+      currentRound: room.currentRound,
+      totalRounds: room.totalRounds,
+      roundActive: room.roundActive,
+      matchOver: room.matchOver,
+      wind: { angle: Number(room.wind.angle.toFixed(3)), speed: Number(room.wind.speed.toFixed(1)) },
+      players
+    });
+  });
+}, 50);
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Patangbaaz Online Server listening on http://0.0.0.0:${PORT}`);
+});
+
+function shutdown() {
+  clearInterval(pingTimer);
+  clearInterval(tickTimer);
+  rooms.forEach((r) => { if (r.nextRoundTimer) clearTimeout(r.nextRoundTimer); });
+  wss.close(() => {
+    server.close(() => process.exit(0));
+  });
+  setTimeout(() => process.exit(0), 2000).unref();
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
