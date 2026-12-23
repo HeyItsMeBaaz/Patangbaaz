@@ -909,14 +909,10 @@ wss.on('connection', (ws) => {
       p.dash = !!msg.dash;
       p.speed = !!msg.speed;
       p.score = clamp(msg.score, 0, 9999999, 0);
-      if (activeRoom.mode === 'kite_royale') {
-        // One-way safety sync: client may confirm elimination (true -> false), never self-revive
-        if (msg.alive === false && p.alive) {
-          p.alive = false;
-          p.streak = 0;
-          checkRoyaleRoundEnd(activeRoom);
-        }
-      } else {
+      // Server is 100% authoritative for alive/dead status in Kite Royale (cuts & Vajra).
+      // Ignoring client msg.alive here prevents stale Round N packets from instantly killing
+      // a respawned player at the start of Round N+1 and double-advancing rounds/points!
+      if (activeRoom.mode !== 'kite_royale') {
         p.alive = msg.alive !== false;
       }
     } else if (msg.type === 'vajra' && msg.victimId) {
