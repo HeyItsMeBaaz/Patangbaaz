@@ -172,6 +172,57 @@
   }
   .room-chip:hover { background: rgba(56, 189, 248, 0.28); }
   .room-chip.royale { border-color: rgba(251, 191, 36, 0.55); background: rgba(251, 191, 36, 0.14); color: #fef08a; }
+  .server-list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(15, 36, 62, 0.72);
+    color: #f8fafc;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: left;
+    gap: 8px;
+  }
+  .server-list-item:hover {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: #38bdf8;
+    transform: translateY(-1px);
+  }
+  .server-list-item.royale {
+    border-color: rgba(251, 191, 36, 0.48);
+    background: rgba(66, 44, 14, 0.52);
+  }
+  .server-list-item.royale:hover {
+    background: rgba(251, 191, 36, 0.22);
+    border-color: #fbbf24;
+  }
+  .server-list-meta {
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(226, 232, 240, 0.8);
+    white-space: nowrap;
+  }
+  .server-empty {
+    font-size: 11px;
+    color: rgba(226, 232, 240, 0.68);
+    text-align: center;
+    padding: 8px 6px;
+    border: 1px dashed rgba(255,255,255,0.18);
+    border-radius: 9px;
+  }
+  .host-name-wrap.hidden-join { display: none; }
+  .online-rooms-list.server-stack {
+    flex-direction: column;
+    max-height: 145px;
+    overflow-y: auto;
+  }
   .online-actions-row {
     grid-column: 1 / -1;
     display: flex;
@@ -579,8 +630,9 @@
     gap: 4px;
     min-width: 180px;
   }
-  .score-row { display: flex; align-items: baseline; gap: 8px; }
-  .score-val {
+  .score-row { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 0; }
+  .score-val { display: none !important; }
+  .score-val-unused {
     font-family: 'Baloo 2', 'Inter', sans-serif;
     font-size: clamp(1.9rem, 4.5vw, 2.5rem);
     font-weight: 800;
@@ -909,8 +961,89 @@
   }
   .callout-toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
 
-  @media (max-width: 520px) {
-    .leaderboard-box { display: none; }
+  @media (max-width: 720px), (hover: none) and (pointer: coarse) {
+    .hud-top-left {
+      top: max(6px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      gap: 5px;
+    }
+    .hud-top-right {
+      top: max(6px, env(safe-area-inset-top));
+      right: max(8px, env(safe-area-inset-right));
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .wind-widget {
+      padding: 3px 7px;
+      gap: 4px;
+      font-size: 10px;
+      border-radius: 10px;
+    }
+    .wind-arrow svg { width: 14px; height: 14px; }
+    .hud-center-top {
+      top: max(6px, env(safe-area-inset-top));
+      min-width: 0;
+      width: clamp(128px, 38vw, 185px);
+      gap: 3px;
+    }
+    .round-pill {
+      font-size: 8.5px;
+      padding: 1px 7px;
+      letter-spacing: 0.04em;
+    }
+    .energy-wrap {
+      width: 100%;
+      padding: 2px 6px 2px 4px;
+      gap: 4px;
+    }
+    .energy-track { height: 7px; }
+    .energy-bolt { font-size: 10px; }
+    .maanja-wrap {
+      width: 100%;
+      font-size: 7.5px;
+      padding: 1px 6px;
+      gap: 4px;
+    }
+    .maanja-track { height: 5px; }
+    .hud-stats-mini {
+      font-size: 9.5px;
+      gap: 7px;
+    }
+    .leaderboard-box {
+      display: block;
+      top: calc(max(6px, env(safe-area-inset-top)) + 40px);
+      right: max(8px, env(safe-area-inset-right));
+      min-width: 126px;
+      max-width: 152px;
+      padding: 4px 7px;
+      border-radius: 9px;
+      font-size: 9.5px;
+    }
+    .leaderboard-box.lb-online {
+      min-width: 140px;
+      max-width: 170px;
+      padding: 4px 7px;
+    }
+    .lb-title { font-size: 8px; margin-bottom: 2px; }
+    .lb-row-ol {
+      grid-template-columns: minmax(48px, 1fr) 17px 17px 17px;
+      gap: 3px;
+      line-height: 1.3;
+    }
+    .lb-row-ol.lb-royale {
+      grid-template-columns: minmax(56px, 1fr) 24px 20px;
+    }
+    .lb-row-ol.lb-head { font-size: 7.5px; }
+    .active-effects {
+      top: calc(max(6px, env(safe-area-inset-top)) + 44px);
+      left: max(8px, env(safe-area-inset-left));
+      gap: 3px;
+    }
+    .effect-pill { font-size: 9px; padding: 2px 6px; }
     .kite-grid { gap: 5px; }
     .kite-option span { font-size: 9px; }
   }
@@ -1181,23 +1314,25 @@
             </div>
           </div>
         </div>
-        <div id="serverUrlWrap" class="server-url-wrap">
-          <label class="field-label" for="serverUrlInput" style="font-size:9.5px;">Server WebSocket URL</label>
-          <input id="serverUrlInput" class="name-input" style="padding:7px 10px;font-size:12px;" type="text" placeholder="wss://your-app.onrender.com" />
+        <div id="serverUrlWrap" class="server-url-wrap" style="display:none !important;">
+          <input id="serverUrlInput" type="hidden" />
         </div>
-        <div style="grid-column:auto;">
-          <label class="field-label" for="roomCodeInput" style="font-size:9.5px;">Room Code</label>
-          <input id="roomCodeInput" class="name-input" style="padding:7px 10px;font-size:12px;text-transform:uppercase;" type="text" maxlength="12" value="JAIPUR" />
+        <div id="hostNameWrap" class="host-name-wrap" style="grid-column:1 / -1;">
+          <label class="field-label" for="roomCodeInput" style="font-size:9.5px;">Server Name</label>
+          <input id="roomCodeInput" class="name-input" style="padding:7px 10px;font-size:12px;text-transform:uppercase;" type="text" maxlength="12" placeholder="e.g. JAIPUR" value="JAIPUR" />
         </div>
         <div id="onlineRoomsWrap" class="online-rooms-wrap">
-          <span class="field-label" style="font-size:9px;margin:0;opacity:0.8;">Live Rooms (tap to fill)</span>
-          <div id="onlineRoomsList" class="online-rooms-list"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="field-label" style="font-size:9.5px;margin:0;opacity:0.85;">Available Servers</span>
+            <button type="button" id="refreshRoomsBtn" class="mini-link-btn" style="padding:2px 7px;">↻ Refresh</button>
+          </div>
+          <div id="onlineRoomsList" class="online-rooms-list server-stack"></div>
         </div>
         <div class="online-actions-row">
           <button type="button" id="copyInviteBtn" class="mini-link-btn">📋 Copy Invite Link</button>
-          <button type="button" id="toggleCustomUrlBtn" class="mini-link-btn" style="display:none;">Custom Server URL</button>
+
         </div>
-        <div id="onlineStatus" class="online-status">Pick Host Match to start a room, or Join Match to enter an ongoing game.</div>
+        <div id="onlineStatus" class="online-status">Pick Host Match to create a server, or Join Match to pick a live server.</div>
       </div>
 
       <div class="input-row">
@@ -1596,9 +1731,10 @@
   const onlineStatus = document.getElementById('onlineStatus');
   const serverUrlWrap = document.getElementById('serverUrlWrap');
   const onlineRoomsWrap = document.getElementById('onlineRoomsWrap');
+  const hostNameWrap = document.getElementById('hostNameWrap');
+  const refreshRoomsBtn = document.getElementById('refreshRoomsBtn');
   const onlineRoomsList = document.getElementById('onlineRoomsList');
   const copyInviteBtn = document.getElementById('copyInviteBtn');
-  const toggleCustomUrlBtn = document.getElementById('toggleCustomUrlBtn');
   const olRoleHostBtn = document.getElementById('olRoleHostBtn');
   const olRoleJoinBtn = document.getElementById('olRoleJoinBtn');
   const hostOnlyOptions = document.getElementById('hostOnlyOptions');
@@ -1659,6 +1795,9 @@
   }
   saveBest(bestScore);
 
+  let festivalPench = 0;
+  let festivalStreak = 0;
+  let festivalLost = 0;
   let onlinePenchTotal = 0;
   let onlinePenchStreak = 0;
   let onlineKitesLost = 0;
@@ -1748,18 +1887,13 @@
   let lastEffectsHtml = '';
   let lastLbHtml = '';
   let roomsPollTimer = null;
+  let inviteLoaded = false;
 
   function escHtml(s) {
     return String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
   function sanitizeRoom(raw) {
     return String(raw || 'JAIPUR').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12) || 'JAIPUR';
-  }
-  if (isHostedHttp && serverUrlWrap && toggleCustomUrlBtn) {
-    serverUrlWrap.classList.add('hidden-cloud');
-    toggleCustomUrlBtn.style.display = '';
-    const roomCol = roomCodeInput && roomCodeInput.parentElement;
-    if (roomCol) roomCol.style.gridColumn = '1 / -1';
   }
   if (location.protocol === 'http:' || location.protocol === 'https:') {
     const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -2634,6 +2768,9 @@
           onlinePenchStreak += 1;
           saveOnlineCounters();
         }
+      } else if (gameMode === 'festival') {
+        festivalPench += 1;
+        festivalStreak += 1;
       }
       comboTimer = 5.5;
       if (combo > maxCombo) maxCombo = combo;
@@ -2690,6 +2827,14 @@
       onlineKitesLost += 1;
       onlinePenchStreak = 0;
       saveOnlineCounters();
+    } else if (gameMode === 'festival') {
+      festivalLost += 1;
+      festivalStreak = 0;
+      const killerAi = enemies.find(x => x.name === killerName);
+      if (killerAi) {
+        killerAi.pench = (killerAi.pench || 0) + 1;
+        killerAi.streak = (killerAi.streak || 0) + 1;
+      }
     }
 
     if (goScoreLbl) goScoreLbl.textContent = 'Final Score';
@@ -3528,12 +3673,20 @@
           b.peinchHeat += dt * 0.72 * (aPow / Math.max(0.5, bPow));
           if (a.peinchHeat >= 1.0) {
             b.score += 90;
+            b.pench = (b.pench || 0) + 1;
+            b.streak = (b.streak || 0) + 1;
+            a.lost = (a.lost || 0) + 1;
+            a.streak = 0;
             addFloatingText(a.x, a.y - 24, `${b.name} cut ${a.name}`, '#fed7aa', 13);
             cutEnemy(a, '', false);
             break;
           }
           if (b.peinchHeat >= 1.0) {
             a.score += 90;
+            a.pench = (a.pench || 0) + 1;
+            a.streak = (a.streak || 0) + 1;
+            b.lost = (b.lost || 0) + 1;
+            b.streak = 0;
             addFloatingText(b.x, b.y - 24, `${a.name} cut ${b.name}`, '#fed7aa', 13);
             cutEnemy(b, '', false);
           }
@@ -3698,6 +3851,7 @@
     }
 
     if (gameMode === 'online') {
+      leaderboardBox.style.display = '';
       leaderboardBox.classList.add('lb-online');
       if (onlineSubMode === 'kite_royale') {
         const waiting = !royaleRoundActive && !royaleMatchOver && (enemies.length + 1) < 2;
@@ -3729,15 +3883,19 @@
         ).join('');
         if (html !== lastLbHtml) { lastLbHtml = html; lbRows.innerHTML = html; }
       }
+    } else if (gameMode === 'lastkite') {
+      leaderboardBox.style.display = 'none';
     } else {
-      leaderboardBox.classList.remove('lb-online');
-      lbTitle.textContent = 'TOP PATANGBAAZ';
+      leaderboardBox.style.display = '';
+      leaderboardBox.classList.add('lb-online');
+      lbTitle.textContent = 'FESTIVAL';
       const list = [];
-      if (player) list.push({ name: player.name, score: Math.floor(score), you: true });
-      enemies.forEach(e => list.push({ name: e.name, score: Math.floor(e.score), you: false }));
-      list.sort((a, b) => b.score - a.score);
-      const html = list.slice(0, 4).map((r, i) =>
-        `<div class="lb-row ${r.you ? 'you' : ''}"><span>${i + 1}. ${escHtml(r.name)}</span><span>${r.score}</span></div>`
+      if (player) list.push({ name: player.name, pench: festivalPench, streak: festivalStreak, lost: festivalLost, you: true });
+      enemies.forEach(e => list.push({ name: e.name, pench: e.pench || 0, streak: e.streak || 0, lost: e.lost || 0, you: false }));
+      list.sort((a, b) => (b.pench - a.pench) || (b.streak - a.streak) || (a.lost - b.lost) || a.name.localeCompare(b.name));
+      const head = `<div class="lb-row-ol lb-head"><span>PLAYER</span><span class="lb-num" title="Peinch Count">P</span><span class="lb-num" title="Peinch Streak">S</span><span class="lb-num" title="Kites Lost">L</span></div>`;
+      const html = head + list.slice(0, 6).map((r, i) =>
+        `<div class="lb-row-ol ${r.you ? 'you' : ''}"><span class="lb-name">${i + 1}. ${escHtml(r.name)}</span><span class="lb-num c-pench">${r.pench}</span><span class="lb-num c-streak">${r.streak}</span><span class="lb-num c-lost">${r.lost}</span></div>`
       ).join('');
       if (html !== lastLbHtml) { lastLbHtml = html; lbRows.innerHTML = html; }
     }
@@ -4361,12 +4519,32 @@
   }
 
   // --- EVENTS ---
+  const playBtnEl = document.getElementById('playBtn');
+  function syncPlayButton() {
+    if (!playBtnEl) return;
+    if (gameMode !== 'online') {
+      playBtnEl.style.display = '';
+      playBtnEl.textContent = 'FLY NOW!';
+      return;
+    }
+    if (onlineRole === 'host') {
+      playBtnEl.style.display = '';
+      playBtnEl.textContent = 'HOST SERVER';
+    } else if (inviteLoaded && roomCodeInput.value.trim()) {
+      playBtnEl.style.display = '';
+      playBtnEl.textContent = `JOIN ${sanitizeRoom(roomCodeInput.value)}`;
+    } else {
+      playBtnEl.style.display = 'none';
+    }
+  }
+
   function setGameMode(m) {
     gameMode = m;
     modeFestivalBtn.classList.toggle('selected', m === 'festival');
     modeLastKiteBtn.classList.toggle('selected', m === 'lastkite');
     modeOnlineBtn.classList.toggle('selected', m === 'online');
     onlineConfig.classList.toggle('show', m === 'online');
+    syncPlayButton();
     if (m === 'festival') {
       modeDesc.textContent = 'Compete in a lively Jaipur rooftop festival with dynamic 1v1 duels.';
     } else if (m === 'lastkite') {
@@ -4384,17 +4562,22 @@
     olRoleHostBtn.classList.toggle('selected', r === 'host');
     olRoleJoinBtn.classList.toggle('selected', r === 'join');
     hostOnlyOptions.classList.toggle('hidden', r !== 'host');
+    if (hostNameWrap) hostNameWrap.classList.toggle('hidden-join', r !== 'host');
+    if (copyInviteBtn) copyInviteBtn.style.display = r === 'host' ? '' : 'none';
+    if (onlineRoomsWrap) onlineRoomsWrap.classList.toggle('show', r === 'join');
+    syncPlayButton();
     if (gameMode === 'online' && !preserveStatus) {
       onlineStatus.className = 'online-status';
       if (r === 'host') {
-        onlineStatus.textContent = 'Host: run the server from patangbaaz-online.zip, pick mode & rounds, then tap PLAY.';
+        onlineStatus.textContent = 'Enter a server name, pick mode & rounds, then tap HOST SERVER.';
       } else {
-        onlineStatus.textContent = 'Join: enter the host URL & room code to join the ongoing match directly.';
+        onlineStatus.textContent = 'Tap any available server below to join instantly.';
       }
     }
     if (gameMode === 'online') {
       if (r === 'join') {
-        modeDesc.textContent = 'Join an ongoing online match—mode and rounds sync automatically from the host.';
+        modeDesc.textContent = 'Click any live server name to jump straight into the match.';
+        fetchLiveRooms();
       } else {
         setOnlineSubMode(onlineSubMode);
       }
@@ -4407,50 +4590,47 @@
   });
 
   async function fetchLiveRooms() {
-    if (!isHostedHttp || !onlineRoomsWrap || !onlineRoomsList) return;
+    if (!onlineRoomsWrap || !onlineRoomsList) return;
     if (gameMode !== 'online' || onlineRole !== 'join' || mode !== 'menu') {
       onlineRoomsWrap.classList.remove('show');
       return;
     }
+    if (!isHostedHttp) {
+      onlineRoomsList.innerHTML = `<div class="server-empty">Open your Render link to see & join live cloud servers.</div>`;
+      return;
+    }
+    onlineRoomsWrap.classList.add('show');
     try {
       const res = await fetch('/api/rooms', { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
       const rooms = Array.isArray(data.rooms) ? data.rooms : [];
       if (rooms.length === 0) {
-        onlineRoomsWrap.classList.remove('show');
+        onlineRoomsList.innerHTML = `<div class="server-empty">No live servers yet. Switch to Host Match to start one.</div>`;
         return;
       }
       onlineRoomsList.innerHTML = rooms.map(r => {
         const isR = r.mode === 'kite_royale';
-        const tag = isR ? `👑 Royale R${r.currentRound}/${r.totalRounds}` : 'Festival Fights';
-        return `<button type="button" class="room-chip ${isR ? 'royale' : ''}" data-code="${escHtml(r.code)}">${escHtml(r.code)} • ${tag} (${r.players})</button>`;
+        const modeTxt = isR ? `👑 Royale R${r.currentRound}/${r.totalRounds}` : 'Festival Fights';
+        return `<button type="button" class="server-list-item ${isR ? 'royale' : ''}" data-code="${escHtml(r.code)}"><span>${escHtml(r.code)}</span><span class="server-list-meta">${modeTxt} • ${r.players} flying →</span></button>`;
       }).join('');
-      onlineRoomsList.querySelectorAll('.room-chip').forEach(btn => {
+      onlineRoomsList.querySelectorAll('.server-list-item').forEach(btn => {
         btn.addEventListener('click', () => {
           roomCodeInput.value = btn.dataset.code;
           onlineStatus.className = 'online-status ok';
-          onlineStatus.textContent = `Selected live room ${btn.dataset.code}. Tap FLY NOW!`;
+          onlineStatus.textContent = `Joining ${btn.dataset.code}...`;
+          connectOnlineAndStart();
         });
       });
-      onlineRoomsWrap.classList.add('show');
     } catch (e) {}
   }
+  if (refreshRoomsBtn) refreshRoomsBtn.addEventListener('click', fetchLiveRooms);
 
   function startRoomsPolling() {
     if (roomsPollTimer) clearInterval(roomsPollTimer);
     if (!isHostedHttp) return;
     fetchLiveRooms();
     roomsPollTimer = setInterval(fetchLiveRooms, 5000);
-  }
-
-  if (toggleCustomUrlBtn && serverUrlWrap) {
-    toggleCustomUrlBtn.addEventListener('click', () => {
-      const hidden = serverUrlWrap.classList.toggle('hidden-cloud');
-      const roomCol = roomCodeInput && roomCodeInput.parentElement;
-      if (roomCol) roomCol.style.gridColumn = hidden ? '1 / -1' : 'auto';
-      toggleCustomUrlBtn.textContent = hidden ? 'Custom Server URL' : 'Hide Server URL';
-    });
   }
 
   if (copyInviteBtn) {
@@ -4476,11 +4656,12 @@
     const urlParams = new URLSearchParams(location.search);
     const inviteRoom = urlParams.get('room');
     if (inviteRoom) {
+      inviteLoaded = true;
       roomCodeInput.value = sanitizeRoom(inviteRoom);
       setGameMode('online');
       setOnlineRole('join');
       onlineStatus.className = 'online-status ok';
-      onlineStatus.textContent = `Invite loaded for room ${roomCodeInput.value} — enter your name and tap FLY NOW!`;
+      onlineStatus.textContent = `Invite ready for ${roomCodeInput.value} — tap JOIN ${roomCodeInput.value} below.`;
     }
   } catch (e) {}
   startRoomsPolling();
