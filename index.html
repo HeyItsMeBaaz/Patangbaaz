@@ -3037,28 +3037,53 @@
           royaleTotalRounds = msg.totalRounds || royaleTotalRounds;
           royaleRoundActive = true;
           royaleMatchOver = false;
+          peinchLocks = [];
+          peinchSparks = [];
           cutKites = [];
           energy = MAX_ENERGY;
           exhaustedLock = 0;
+          const resetKiteVisuals = (k, sp) => {
+            if (!k) return;
+            if (sp) {
+              k.x = sp.x;
+              k.y = sp.y;
+              k.netX = sp.x;
+              k.netY = sp.y;
+              k.anchorX = sp.x;
+            }
+            k.vx = 0;
+            k.vy = 0;
+            k.angle = 0;
+            k.netAngle = 0;
+            k.peinchHeat = 0;
+            k.pulling = false;
+            k.shieldTimer = 0;
+            k.invisTimer = 0;
+            k.dashTimer = 0;
+            k.speedTimer = 0;
+            k.lockKnot = null;
+            k.lockNodeIdx = -1;
+            k.alive = true;
+            if (k.tail) k.tail.forEach((pt, idx) => { pt.x = k.x; pt.y = k.y + idx * 5; });
+            if (k.stringNodes) {
+              const n = k.stringNodes.length;
+              for (let i = 0; i < n; i++) {
+                const t = i / (n - 1);
+                k.stringNodes[i].x = k.anchorX + (k.x - k.anchorX) * t;
+                k.stringNodes[i].y = (SKY_FLOOR + 260) + (k.y - (SKY_FLOOR + 260)) * t;
+                k.stringNodes[i].ox = k.stringNodes[i].x;
+                k.stringNodes[i].oy = k.stringNodes[i].y;
+              }
+            }
+          };
           if (player) {
             const sp = msg.spawns && msg.spawns[netMyId];
-            if (sp) {
-              player.x = sp.x;
-              player.y = sp.y;
-              player.anchorX = sp.x;
-              cam.x = Math.max(W * 0.5, Math.min(WORLD_W - W * 0.5, player.x));
-            }
-            player.vx = 0;
-            player.vy = 0;
-            player.angle = 0;
-            player.peinchHeat = 0;
-            player.pulling = false;
-            player.shieldTimer = 0;
-            player.invisTimer = 0;
-            player.dashTimer = 0;
-            player.speedTimer = 0;
-            player.alive = true;
+            resetKiteVisuals(player, sp);
+            cam.x = Math.max(W * 0.5, Math.min(WORLD_W - W * 0.5, player.x));
           }
+          remotePlayers.forEach((rk, rid) => {
+            resetKiteVisuals(rk, msg.spawns && msg.spawns[rid]);
+          });
           mode = 'playing';
           pauseOverlay.classList.add('hidden');
           gameOverOverlay.classList.add('hidden');
@@ -3067,6 +3092,10 @@
           showCallout(`ROUND ${royaleCurrentRound} / ${royaleTotalRounds} — FIGHT!`, '#fbbf24', 1.6);
         } else if (msg.type === 'royale_round_end') {
           royaleRoundActive = false;
+          peinchLocks = [];
+          peinchSparks = [];
+          if (player) { player.peinchHeat = 0; player.lockKnot = null; player.lockNodeIdx = -1; }
+          remotePlayers.forEach(rk => { rk.peinchHeat = 0; rk.lockKnot = null; rk.lockNodeIdx = -1; });
           if (msg.winnerName) {
             showCallout(`👑 ${msg.winnerName} WINS R${msg.round}! (+1 PT)`, '#fde047', 2.6);
             sfx.playCut(true);
@@ -3246,6 +3275,15 @@
               k.x = rp.x;
               k.y = rp.y;
               k.angle = k.netAngle;
+              if (k.tail) k.tail.forEach((pt, idx) => { pt.x = k.x; pt.y = k.y + idx * 5; });
+              if (k.stringNodes) {
+                const n = k.stringNodes.length;
+                for (let i = 0; i < n; i++) {
+                  const t = i / (n - 1);
+                  k.stringNodes[i].x = k.anchorX + (k.x - k.anchorX) * t;
+                  k.stringNodes[i].y = (SKY_FLOOR + 260) + (k.y - (SKY_FLOOR + 260)) * t;
+                }
+              }
             }
             k.pulling = !!rp.pulling;
             k.shieldTimer = rp.shield ? 1 : 0;
@@ -3356,13 +3394,7 @@
               if (msg.killerId === netMyId) {
                 cuts += 1;
                 combo += 1;
-                if (onlineSubMode === 'kite_royale') {
-                  royalePench += 1;
-                } else {
-                  onlinePenchTotal += 1;
-                  onlinePenchStreak += 1;
-                  saveOnlineCounters();
-                }
+                // Server state snapshot is authoritative for points, pench, streak & lost
                 comboTimer = 5.5;
                 if (combo > maxCombo) maxCombo = combo;
                 const pts = 150 * combo;

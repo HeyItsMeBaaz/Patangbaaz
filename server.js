@@ -269,6 +269,7 @@ function getRoom(code) {
       timeLeftSec: 180,
       roundActive: false,
       roundEnding: false,
+      lastEndedRound: 0,
       matchOver: false,
       replayReady: new Set(),
       replayEndsAt: null,
@@ -404,6 +405,7 @@ function startReplayMatch(room) {
   room.powerupTimer = 2.6;
   room.currentRound = 1;
   room.roundEnding = false;
+  room.lastEndedRound = 0;
 
   const spawns = {};
   room.players.forEach((p) => { p.alive = false; });
@@ -506,19 +508,30 @@ function startRoyaleRound(room, roundNum) {
 
 function checkRoyaleRoundEnd(room) {
   if (room.mode !== 'kite_royale' || !room.roundActive || room.roundEnding || room.matchOver) return;
+  const endedRound = room.currentRound;
+  if (room.lastEndedRound === endedRound) return;
+
   const alivePlayers = [];
   room.players.forEach((p) => {
     if (p.alive) alivePlayers.push(p);
   });
 
   if (alivePlayers.length <= 1) {
+    room.lastEndedRound = endedRound;
     room.roundEnding = true;
     room.roundActive = false;
+    room.peinchLocks = [];
+    room.players.forEach((p) => {
+      p.peinchHeat = 0;
+      p.pulling = false;
+      p.dash = false;
+    });
 
     let winnerId = null;
     let winnerName = null;
     if (alivePlayers.length === 1) {
       const winner = alivePlayers[0];
+      // ONLY the last kite flying is awarded +1 PT
       winner.points += 1;
       winnerId = winner.id;
       winnerName = winner.name;
@@ -526,7 +539,7 @@ function checkRoyaleRoundEnd(room) {
 
     broadcast(room, {
       type: 'royale_round_end',
-      round: room.currentRound,
+      round: endedRound,
       totalRounds: room.totalRounds,
       winnerId,
       winnerName
@@ -535,14 +548,13 @@ function checkRoyaleRoundEnd(room) {
     if (room.nextRoundTimer) clearTimeout(room.nextRoundTimer);
     room.nextRoundTimer = setTimeout(() => {
       room.nextRoundTimer = null;
-      if (room.players.size === 0) return;
-
-      if (room.currentRound >= room.totalRounds) {
+      if (room.players.size === 0 || room.matchOver) return;
+      if (endedRound >= room.totalRounds) {
         endOnlineMatch(room);
       } else {
-        startRoyaleRound(room, room.currentRound + 1);
+        startRoyaleRound(room, endedRound + 1);
       }
-    }, 3200);
+    }, 2800);
   }
 }
 
@@ -698,6 +710,7 @@ wss.on('connection', (ws) => {
         activeRoom.currentRound = 1;
         activeRoom.roundActive = false;
         activeRoom.roundEnding = false;
+        activeRoom.lastEndedRound = 0;
         activeRoom.matchOver = false;
         activeRoom.replayReady.clear();
         activeRoom.replayEndsAt = null;
@@ -907,7 +920,7 @@ wss.on('connection', (ws) => {
         p.alive = msg.alive !== false;
       }
     } else if (msg.type === 'vajra' && msg.victimId) {
-      if (activeRoom.matchOver) return;
+      if (activeRoom.matchOver || (activeRoom.mode === 'kite_royale' && (!activeRoom.roundActive || activeRoom.roundEnding))) return;
       const victim = activeRoom.players.get(String(msg.victimId));
       if (!victim || !victim.alive) return;
       const dmg = clamp(msg.damage, 0.15, 0.85, 0.45);
@@ -941,6 +954,8 @@ wss.on('connection', (ws) => {
         }
       }
     } else if (msg.type === 'cut' && msg.victimId) {
+      // Online cuts are 100% server-authoritative to prevent duplicate cuts & double round jumps
+      return;
       if (activeRoom.matchOver) return;
       const victim = activeRoom.players.get(String(msg.victimId));
       if (!victim || !victim.alive) return;
