@@ -111,18 +111,21 @@ function resolveOnlinePeinch(room, dt) {
 
       if (lock) {
         lock.age += dt;
-        const curRelX = a.x - b.x;
+        // Always measure relative X in the SAME (lock.aId - lock.bId) order!
+        const la = lock.aId === a.id ? a : b;
+        const lb = lock.aId === a.id ? b : a;
+        const curRelX = la.x - lb.x;
         const curSign = Math.sign(curRelX);
-        if (!lock.crossedThrough && curSign === lock.travelDirX && Math.abs(curRelX) > 18) {
+        if (!lock.crossedThrough && curSign === lock.travelDirX && Math.abs(curRelX) > 22) {
           lock.crossedThrough = true;
         }
-        // 1) If passed through AND then returned back to original entry side -> UNLOCK!
-        if (lock.crossedThrough && lock.age > 0.25 && curSign === lock.entrySideX && !hit && !bodyClose && dist > 65) {
+        // 1) Passed through, AND THEN intentionally returned back across to entry side -> UNLOCK!
+        if (lock.crossedThrough && lock.age > 0.65 && curSign === lock.entrySideX && Math.abs(curRelX) > 35 && !hit && !bodyClose) {
           room.peinchLocks = room.peinchLocks.filter((l) => l !== lock);
           continue;
         }
-        // 2) If retreated back before crossing through -> UNLOCK!
-        if (!lock.crossedThrough && lock.age > 0.16 && curSign === lock.entrySideX && !hit && !bodyClose && dist > Math.max(80, lock.entryDist + 16)) {
+        // 2) Never finished crossing through and pulled clearly back on entry side -> UNLOCK!
+        if (!lock.crossedThrough && lock.age > 0.35 && curSign === lock.entrySideX && !hit && !bodyClose && dist > Math.max(105, lock.entryDist + 30)) {
           room.peinchLocks = room.peinchLocks.filter((l) => l !== lock);
           continue;
         }
@@ -131,8 +134,10 @@ function resolveOnlinePeinch(room, dt) {
       if (hit || bodyClose || lock) {
         if (!lock) {
           const relX = a.x - b.x;
-          const entrySideX = relX >= 0 ? 1 : -1;
-          const travelDirX = -entrySideX;
+          const relVx = (a.vx || 0) - (b.vx || 0);
+          // Derive travel direction from incoming relative velocity so tick lag never inverts it!
+          const travelDirX = Math.abs(relVx) > 20 ? Math.sign(relVx) : (-Math.sign(relX) || 1);
+          const entrySideX = -travelDirX;
           lock = {
             aId: a.id,
             bId: b.id,

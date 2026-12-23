@@ -3298,18 +3298,23 @@
             const byId = new Map();
             if (player && netMyId) byId.set(netMyId, player);
             remotePlayers.forEach((k, id) => byId.set(id, k));
-            peinchLocks = [];
-            byId.forEach(k => { k.lockKnot = null; k.lockNodeIdx = -1; });
+            const prevLocks = peinchLocks;
+            const nextLocks = [];
             msg.peinchLocks.forEach(sl => {
               const ka = byId.get(sl.aId);
               const kb = byId.get(sl.bId);
               if (ka && kb && ka.alive && kb.alive) {
-                const lk = { a: ka, b: kb, x: sl.x, y: sl.y, age: 0.2, crossedThrough: true, travelDirX: 1, entryDist: 40 };
-                peinchLocks.push(lk);
-                ka.lockKnot = { x: sl.x, y: sl.y };
-                kb.lockKnot = { x: sl.x, y: sl.y };
+                let lk = prevLocks.find(pl => (pl.a === ka && pl.b === kb) || (pl.a === kb && pl.b === ka));
+                if (lk) {
+                  lk.x += (sl.x - lk.x) * 0.35;
+                  lk.y += (sl.y - lk.y) * 0.35;
+                } else {
+                  lk = { a: ka, b: kb, x: sl.x, y: sl.y, age: 0, crossedThrough: false, travelDirX: 1, entryDist: 40 };
+                }
+                nextLocks.push(lk);
               }
             });
+            peinchLocks = nextLocks;
           }
         } else if (msg.type === 'respawned') {
           if (player && !royaleMatchOver) {
