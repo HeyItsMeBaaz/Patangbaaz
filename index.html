@@ -2818,8 +2818,10 @@
 
   function spawnPowerup(forcedType) {
     if (powerups.length >= 9) return;
-    const types = ['energy', 'energy', 'energy', 'energy', 'energy', 'energy', 'adrishya', 'adrishya', 'aakarshan', 'aakarshan', 'aakarshan', 'vajra'];
-    const type = forcedType || types[Math.floor(Math.random() * types.length)];
+    const rRoll = Math.random();
+    const type = forcedType || (rRoll < 0.03 ? 'vajra'
+      : (rRoll < 0.23 ? 'adrishya'
+      : (rRoll < 0.48 ? 'aakarshan' : 'energy')));
     const base = player ? player.x : WORLD_W / 2;
     const baseY = player ? player.y : WORLD_H / 2;
     const x = Math.max(160, Math.min(WORLD_W - 160, base + (Math.random() - 0.5) * 860));
@@ -3172,12 +3174,6 @@
               player.peinchHeat = Math.min(1.0, player.peinchHeat + dmg);
               burstParticles(player.x, player.y, '#facc15', 16, 180);
               addFloatingText(player.x, player.y - 36, `VAJRA -${Math.round(dmg * 100)}%`, '#f87171', 18);
-              if (player.peinchHeat >= 1.0) {
-                if (netWs && netWs.readyState === 1) {
-                  netWs.send(JSON.stringify({ type: 'cut', victimId: netMyId, killerId: msg.attackerId, killerName: msg.attackerName }));
-                }
-                triggerPlayerCut(msg.attackerName || 'Opponent');
-              }
             }
           } else {
             const v = remotePlayers.get(msg.victimId);
@@ -3212,6 +3208,9 @@
           const seen = new Set();
           (msg.players || []).forEach(rp => {
             if (rp.id === netMyId) {
+              if (player && typeof rp.peinchHeat === 'number') {
+                player.peinchHeat = rp.peinchHeat;
+              }
               if (typeof rp.points === 'number') onlineMyPoints = rp.points;
               if (onlineSubMode === 'kite_royale') {
                 if (typeof rp.pench === 'number') royalePench = rp.pench;
@@ -3262,6 +3261,54 @@
             if (!seen.has(id)) remotePlayers.delete(id);
           }
           enemies = Array.from(remotePlayers.values());
+          // Sync authoritative peinch locks from server for identical sparks & knot visuals
+          if (Array.isArray(msg.powerups)) {
+            const byPid = new Map();
+            powerups.forEach(pu => byPid.set(pu.id, pu));
+            const nextList = [];
+            msg.powerups.forEach(sp => {
+              const ex = byPid.get(sp.id);
+              if (ex) {
+                ex.type = sp.type;
+                ex.r = sp.r;
+                ex.life = 22;
+                // Only snap if not currently being magnetized locally
+                if (!(player && player.magnetTimer > 0 && Math.hypot(player.x - ex.x, player.y - ex.y) < 490)) {
+                  ex.x = sp.x;
+                  ex.y = sp.y;
+                }
+                nextList.push(ex);
+              } else {
+                nextList.push({
+                  id: sp.id,
+                  type: sp.type,
+                  x: sp.x,
+                  y: sp.y,
+                  r: sp.r || (sp.type === 'energy' ? 14 : 20),
+                  bob: Math.random() * Math.PI * 2,
+                  life: 22
+                });
+              }
+            });
+            powerups = nextList;
+          }
+          if (Array.isArray(msg.peinchLocks)) {
+            const byId = new Map();
+            if (player && netMyId) byId.set(netMyId, player);
+            remotePlayers.forEach((k, id) => byId.set(id, k));
+            peinchLocks = [];
+            byId.forEach(k => { k.lockKnot = null; k.lockNodeIdx = -1; });
+            msg.peinchLocks.forEach(sl => {
+              const ka = byId.get(sl.aId);
+              const kb = byId.get(sl.bId);
+              if (ka && kb && ka.alive && kb.alive) {
+                const lk = { a: ka, b: kb, x: sl.x, y: sl.y, age: 0.2, crossedThrough: true, travelDirX: 1, entryDist: 40 };
+                peinchLocks.push(lk);
+                ka.lockKnot = { x: sl.x, y: sl.y };
+                kb.lockKnot = { x: sl.x, y: sl.y };
+              }
+            });
+          }
         } else if (msg.type === 'respawned') {
           if (player && !royaleMatchOver) {
             if (typeof msg.x === 'number' && typeof msg.y === 'number') {
@@ -3289,6 +3336,8 @@
           appendChatMessage(msg.senderName || 'Player', msg.text || '', msg.senderId === netMyId);
         } else if (msg.type === 'rtc_signal') {
           handleRtcSignal(msg.fromId, msg.data);
+        } else if (msg.type === 'powerup_removed' && msg.id) {
+          powerups = powerups.filter(pu => pu.id !== msg.id);
         } else if (msg.type === 'peer_left') {
           closeRtcPeer(msg.id);
         } else if (msg.type === 'cut') {
@@ -3913,7 +3962,7 @@
         player.angle += diff * Math.min(1, dt * 11);
       }
       // Slow natural string recovery when out of peinch
-      player.peinchHeat = Math.max(0, player.peinchHeat - dt * 0.24);
+      if (gameMode !== 'online') player.peinchHeat = Math.max(0, player.peinchHeat - dt * 0.24);
       updateTail(player, windX, windY, dt);
       updateStringPhysics(player, windX, windY, dt);
     }
@@ -3961,6 +4010,7 @@
           shield: player.shieldTimer > 0,
           invis: player.invisTimer > 0,
           dash: player.dashTimer > 0,
+          speed: player.speedTimer > 0,
           peinchHeat: Number(player.peinchHeat.toFixed(2)),
           score: Math.floor(score),
           alive: !!player.alive
@@ -4011,10 +4061,12 @@
         }
       }
     }
-    powerupTimer -= dt;
-    if (powerupTimer <= 0) {
-      spawnPowerup();
-      powerupTimer = 3.0 + Math.random() * 2.2;
+    if (gameMode !== 'online') {
+      powerupTimer -= dt;
+      if (powerupTimer <= 0) {
+        spawnPowerup();
+        powerupTimer = 3.0 + Math.random() * 2.2;
+      }
     }
 
     // --- BALANCED AI: 2 DEFENSIVE, 2 AGGRESSIVE, 2 VERY AGGRESSIVE (FIGHT EACH OTHER TOO!) ---
@@ -4323,8 +4375,27 @@
       return lk;
     }
 
-    // Player vs AI locked peinch battles
-    if (player && player.alive) {
+    // Online mode: server is 100% authoritative for peinch locks, damage, and cuts!
+    if (gameMode === 'online') {
+      if (player && player.alive) {
+        peinchLocks.forEach(lk => {
+          if (lk.a === player || lk.b === player) {
+            inPeinchNow = true;
+            const other = lk.a === player ? lk.b : lk.a;
+            const sx = lk.x, sy = lk.y;
+            sfx.playSpark(player.peinchHeat > 0.6);
+            spoolShake = Math.min(8, spoolShake + dt * 32);
+            peinchSparks.push({ x: sx, y: sy, life: 0.16 });
+            if (Math.random() < 0.78) burstParticles(sx, sy, '#ffe066', 2, 145);
+            const dist = Math.max(40, Math.hypot(player.x - other.x, player.y - other.y));
+            player.vx += ((sx - player.x) / dist) * (95 * dt);
+          } else {
+            peinchSparks.push({ x: lk.x, y: lk.y, life: 0.14 });
+            if (Math.random() < 0.35) burstParticles(lk.x, lk.y, '#fde047', 1, 100);
+          }
+        });
+      }
+    } else if (player && player.alive) {
       const pAX = player.anchorX;
       const pAY = SKY_FLOOR + 260;
       enemies.forEach(e => {
@@ -4414,8 +4485,8 @@
       });
     }
 
-    // AI vs AI locked peinch battles
-    for (let i = 0; i < enemies.length; i++) {
+    // AI vs AI locked peinch battles (offline modes only)
+    if (gameMode !== 'online') for (let i = 0; i < enemies.length; i++) {
       const a = enemies[i];
       if (!a.alive || a.launchTimer > 0) continue;
       for (let j = i + 1; j < enemies.length; j++) {
@@ -4488,11 +4559,14 @@
           p.y += (dy / d) * 680 * dt;
         }
         if (d < player.radius + p.r + 12) {
+          if (gameMode === 'online' && netWs && netWs.readyState === 1) {
+            netWs.send(JSON.stringify({ type: 'pickup_powerup', id: p.id }));
+          }
           applyPowerup(p, player);
           picked = true;
         }
       }
-      if (!picked) {
+      if (!picked && gameMode !== 'online') {
         for (const e of enemies) {
           if (!e.alive) continue;
           const d = Math.hypot(e.x - p.x, e.y - p.y);

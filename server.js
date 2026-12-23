@@ -16,6 +16,199 @@ const WORLD_W = 2400;
 const WORLD_H = 1000;
 const VALID_MAPS = ['jaipur', 'jibhi', 'shola', 'agonda', 'thar'];
 const REPLAY_COUNTDOWN_MS = 30000;
+const ANCHOR_Y = 900; // Matches client SKY_FLOOR (640) + 260
+const KITE_SHARP = {
+  jaipur: 1.04,
+  lucknow: 1.0,
+  gujarat: 0.96,
+  leheriya: 1.06,
+  deccan: 1.02
+};
+
+function segIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
+  const rX = bx - ax, rY = by - ay;
+  const sX = dx - cx, sY = dy - cy;
+  const denom = rX * sY - rY * sX;
+  if (Math.abs(denom) < 1e-6) return null;
+  const qpx = cx - ax, qpy = cy - ay;
+  const t = (qpx * sY - qpy * sX) / denom;
+  const u = (qpx * rY - qpy * rX) / denom;
+  if (t >= 0.03 && t <= 0.97 && u >= 0.03 && u <= 0.97) {
+    return { x: ax + t * rX, y: ay + t * rY };
+  }
+  return null;
+}
+
+function updateRoomPowerups(room, dt) {
+  if (room.matchOver) {
+    room.powerups = [];
+    return;
+  }
+  for (let i = room.powerups.length - 1; i >= 0; i--) {
+    room.powerups[i].life -= dt;
+    if (room.powerups[i].life <= 0) room.powerups.splice(i, 1);
+  }
+  room.powerupTimer -= dt;
+  if (room.powerupTimer <= 0) {
+    room.powerupTimer = 3.2 + Math.random() * 2.4;
+    if (room.powerups.length < 8) {
+      const r = Math.random();
+      // Reduced Vajra Shakti chance (~3%)
+      const type = r < 0.03 ? 'vajra'
+        : (r < 0.23 ? 'adrishya'
+        : (r < 0.48 ? 'aakarshan' : 'energy'));
+      room.powerups.push({
+        id: 'pu_' + crypto.randomBytes(3).toString('hex'),
+        type,
+        x: Math.round(200 + Math.random() * 2000),
+        y: Math.round(210 + Math.random() * 385),
+        r: type === 'energy' ? 14 : 20,
+        life: 22
+      });
+    }
+  }
+}
+
+function clearPlayerLocks(room, playerId) {
+  if (!room || !room.peinchLocks) return;
+  room.peinchLocks = room.peinchLocks.filter((l) => l.aId !== playerId && l.bId !== playerId);
+}
+
+function resolveOnlinePeinch(room, dt) {
+  if (room.matchOver) {
+    room.peinchLocks = [];
+    return;
+  }
+  if (room.mode === 'kite_royale' && !room.roundActive) {
+    room.peinchLocks = [];
+    return;
+  }
+  const players = Array.from(room.players.values());
+  const lockedIds = new Set();
+
+  // Prune invalid locks (disconnected or cut players)
+  room.peinchLocks = room.peinchLocks.filter((l) => {
+    const a = room.players.get(l.aId);
+    const b = room.players.get(l.bId);
+    return a && b && a.alive && b.alive;
+  });
+
+  for (let i = 0; i < players.length; i++) {
+    const a = players[i];
+    if (!a.alive) continue;
+    for (let j = i + 1; j < players.length; j++) {
+      const b = players[j];
+      if (!b.alive) continue;
+
+      const aBusyOther = room.peinchLocks.some((l) => (l.aId === a.id && l.bId !== b.id) || (l.bId === a.id && l.aId !== b.id));
+      const bBusyOther = room.peinchLocks.some((l) => (l.aId === b.id && l.bId !== a.id) || (l.bId === b.id && l.aId !== a.id));
+      if (aBusyOther || bBusyOther) continue;
+
+      let lock = room.peinchLocks.find((l) => (l.aId === a.id && l.bId === b.id) || (l.aId === b.id && l.bId === a.id));
+      const hit = segIntersect(a.anchorX, ANCHOR_Y, a.x, a.y, b.anchorX, ANCHOR_Y, b.x, b.y);
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      const bodyClose = dist < 54;
+
+      if (lock) {
+        lock.age += dt;
+        const curRelX = a.x - b.x;
+        if (!lock.crossedThrough && Math.sign(curRelX) === lock.travelDirX && Math.abs(curRelX) > 20) {
+          lock.crossedThrough = true;
+        }
+        // Clean unlock only if retreating back before crossing through
+        if (!lock.crossedThrough && lock.age > 0.18 && !hit && !bodyClose && dist > Math.max(95, lock.entryDist + 24)) {
+          room.peinchLocks = room.peinchLocks.filter((l) => l !== lock);
+          continue;
+        }
+      }
+
+      if (hit || bodyClose || lock) {
+        if (!lock) {
+          const relX = a.x - b.x;
+          const travelDirX = relX >= 0 ? -1 : 1;
+          lock = {
+            aId: a.id,
+            bId: b.id,
+            x: hit ? hit.x : (a.x + b.x) / 2,
+            y: hit ? hit.y : (a.y + b.y) / 2,
+            age: 0,
+            crossedThrough: false,
+            travelDirX,
+            entryDist: dist
+          };
+          room.peinchLocks.push(lock);
+        } else if (hit) {
+          lock.x += (hit.x - lock.x) * Math.min(1, dt * 16);
+          lock.y += (hit.y - lock.y) * Math.min(1, dt * 16);
+        } else {
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2;
+          lock.x += (mx - lock.x) * Math.min(1, dt * 10);
+          lock.y += (my - lock.y) * Math.min(1, dt * 10);
+        }
+
+        lockedIds.add(a.id);
+        lockedIds.add(b.id);
+
+        // Symmetric, authoritative peinch damage formula
+        const aSharp = KITE_SHARP[a.kiteId] || 1.0;
+        const bSharp = KITE_SHARP[b.kiteId] || 1.0;
+        const aH = a.y < b.y ? 1.1 : 0.94;
+        const bH = b.y < a.y ? 1.1 : 0.94;
+        const aPow = (a.pulling ? 1.62 : 0.72) * aSharp * aH
+          * (a.dash ? 1.8 : 1.0)
+          * (a.speed ? 1.25 : 1.0)
+          * (a.shield ? 2.1 : 1.0);
+        const bPow = (b.pulling ? 1.62 : 0.72) * bSharp * bH
+          * (b.dash ? 1.8 : 1.0)
+          * (b.speed ? 1.25 : 1.0)
+          * (b.shield ? 2.1 : 1.0);
+
+        const aDmg = (a.shield ? 0.14 : 0.72) * (bPow / Math.max(0.45, aPow));
+        const bDmg = (b.shield ? 0.14 : 0.72) * (aPow / Math.max(0.45, bPow));
+
+        a.peinchHeat = Math.min(1.0, a.peinchHeat + dt * aDmg);
+        b.peinchHeat = Math.min(1.0, b.peinchHeat + dt * bDmg);
+
+        const aDead = a.peinchHeat >= 1.0 && !a.invis;
+        const bDead = b.peinchHeat >= 1.0 && !b.invis;
+        if (aDead || bDead) {
+          // Decide single clean winner if both hit 1.0 on the exact same tick
+          let loser = aDead ? a : b;
+          let winner = aDead ? b : a;
+          if (aDead && bDead) {
+            if (aPow >= bPow) { winner = a; loser = b; }
+            else { winner = b; loser = a; }
+          }
+          winner.pench += 1;
+          winner.streak += 1;
+          winner.peinchHeat = Math.min(0.85, winner.peinchHeat);
+          loser.lost += 1;
+          loser.streak = 0;
+          loser.alive = false;
+          loser.peinchHeat = 1.0;
+          clearPlayerLocks(room, loser.id);
+          broadcast(room, {
+            type: 'cut',
+            killerId: winner.id,
+            killerName: winner.name,
+            victimId: loser.id
+          });
+          if (room.mode === 'kite_royale') {
+            checkRoyaleRoundEnd(room);
+          }
+        }
+      }
+    }
+  }
+
+  // Cool down peinch heat for players not locked in combat
+  players.forEach((p) => {
+    if (p.alive && !lockedIds.has(p.id) && p.peinchHeat > 0) {
+      p.peinchHeat = Math.max(0, p.peinchHeat - dt * 0.24);
+    }
+  });
+}
 
 // Cache index.html in memory for instant cold-response serving after startup
 let cachedHtml = null;
@@ -66,6 +259,9 @@ function getRoom(code) {
       matchOver: false,
       replayReady: new Set(),
       replayEndsAt: null,
+      peinchLocks: [],
+      powerups: [],
+      powerupTimer: 3.0,
       nextRoundTimer: null,
       players: new Map(),
       wind: { angle: 0.14, speed: 48, targetAngle: 0.14, targetSpeed: 48, timer: 4 }
@@ -157,6 +353,8 @@ function endOnlineMatch(room) {
   room.matchEndsAt = null;
   room.timeLeftSec = 0;
   room.replayReady.clear();
+  room.peinchLocks = [];
+  room.powerups = [];
   room.replayEndsAt = Date.now() + REPLAY_COUNTDOWN_MS;
   room.nextMapId = pickRandomMap(room.mapId);
 
@@ -188,6 +386,9 @@ function startReplayMatch(room) {
   room.matchOver = false;
   room.replayEndsAt = null;
   room.replayReady.clear();
+  room.peinchLocks = [];
+  room.powerups = [];
+  room.powerupTimer = 2.6;
   room.currentRound = 1;
   room.roundEnding = false;
 
@@ -259,6 +460,9 @@ function startRoyaleRound(room, roundNum) {
   room.roundActive = room.players.size >= 2;
   room.roundEnding = false;
   room.matchOver = false;
+  room.peinchLocks = [];
+  room.powerups = [];
+  room.powerupTimer = 2.6;
 
   const spawns = {};
   room.players.forEach((p) => { p.alive = false; });
@@ -333,6 +537,7 @@ function removePlayer(room, id) {
   if (!room) return;
   room.players.delete(id);
   room.replayReady.delete(id);
+  clearPlayerLocks(room, id);
   broadcast(room, { type: 'peer_left', id });
   if (room.hostId === id) {
     const nextHost = room.players.keys().next();
@@ -514,6 +719,7 @@ wss.on('connection', (ws) => {
         shield: false,
         invis: false,
         dash: false,
+        speed: false,
         peinchHeat: 0,
         score: 0,
         points: 0,
@@ -622,7 +828,17 @@ wss.on('connection', (ws) => {
       p.dash = false;
       p.peinchHeat = 0;
       p.alive = true;
+      clearPlayerLocks(activeRoom, id);
       ws.send(JSON.stringify({ type: 'respawned', x: sp.x, y: sp.y }));
+      return;
+    }
+
+    if (msg.type === 'pickup_powerup' && msg.id) {
+      const idx = activeRoom.powerups.findIndex((pu) => pu.id === String(msg.id));
+      if (idx >= 0) {
+        activeRoom.powerups.splice(idx, 1);
+        broadcast(activeRoom, { type: 'powerup_removed', id: String(msg.id) });
+      }
       return;
     }
 
@@ -665,7 +881,7 @@ wss.on('connection', (ws) => {
       p.shield = !!msg.shield;
       p.invis = !!msg.invis;
       p.dash = !!msg.dash;
-      p.peinchHeat = clamp(msg.peinchHeat, 0, 1.5, 0);
+      p.speed = !!msg.speed;
       p.score = clamp(msg.score, 0, 9999999, 0);
       if (activeRoom.mode === 'kite_royale') {
         // One-way safety sync: client may confirm elimination (true -> false), never self-revive
@@ -682,6 +898,11 @@ wss.on('connection', (ws) => {
       const victim = activeRoom.players.get(String(msg.victimId));
       if (!victim || !victim.alive) return;
       const dmg = clamp(msg.damage, 0.15, 0.85, 0.45);
+      if (!victim.shield) {
+        victim.peinchHeat = Math.min(1.0, victim.peinchHeat + dmg);
+      } else {
+        victim.shield = false;
+      }
       broadcast(activeRoom, {
         type: 'vajra',
         attackerId: id,
@@ -689,6 +910,23 @@ wss.on('connection', (ws) => {
         victimId: victim.id,
         damage: dmg
       });
+      if (victim.peinchHeat >= 1.0 && !victim.invis) {
+        p.pench += 1;
+        p.streak += 1;
+        victim.lost += 1;
+        victim.streak = 0;
+        victim.alive = false;
+        clearPlayerLocks(activeRoom, victim.id);
+        broadcast(activeRoom, {
+          type: 'cut',
+          killerId: p.id,
+          killerName: p.name,
+          victimId: victim.id
+        });
+        if (activeRoom.mode === 'kite_royale') {
+          checkRoyaleRoundEnd(activeRoom);
+        }
+      }
     } else if (msg.type === 'cut' && msg.victimId) {
       if (activeRoom.matchOver) return;
       const victim = activeRoom.players.get(String(msg.victimId));
@@ -757,13 +995,17 @@ const tickTimer = setInterval(() => {
       if (room.replayEndsAt && now >= room.replayEndsAt) {
         startReplayMatch(room);
       }
-    } else if (room.mode === 'festival_fights' && room.matchEndsAt) {
-      room.timeLeftSec = Math.max(0, (room.matchEndsAt - now) / 1000);
-      if (room.timeLeftSec <= 0) {
-        endOnlineMatch(room);
+    } else {
+      resolveOnlinePeinch(room, dt);
+      updateRoomPowerups(room, dt);
+      if (room.mode === 'festival_fights' && room.matchEndsAt) {
+        room.timeLeftSec = Math.max(0, (room.matchEndsAt - now) / 1000);
+        if (room.timeLeftSec <= 0) {
+          endOnlineMatch(room);
+        }
+      } else if (room.mode === 'kite_royale') {
+        checkRoyaleRoundEnd(room);
       }
-    } else if (room.mode === 'kite_royale') {
-      checkRoyaleRoundEnd(room);
     }
 
     const replayLeftSec = room.replayEndsAt
@@ -813,6 +1055,8 @@ const tickTimer = setInterval(() => {
       totalCount: room.players.size,
       readyIds: room.matchOver ? Array.from(room.replayReady) : [],
       wind: { angle: Number(room.wind.angle.toFixed(3)), speed: Number(room.wind.speed.toFixed(1)) },
+      peinchLocks: (room.peinchLocks || []).map((l) => ({ aId: l.aId, bId: l.bId, x: Math.round(l.x), y: Math.round(l.y) })),
+      powerups: (room.powerups || []).map((pu) => ({ id: pu.id, type: pu.type, x: pu.x, y: pu.y, r: pu.r })),
       players
     });
   });
