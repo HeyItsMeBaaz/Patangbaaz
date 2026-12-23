@@ -1446,13 +1446,15 @@
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25), inset 0 0 18px rgba(255, 255, 255, 0.08);
     pointer-events: none;
     z-index: 12;
-    opacity: 0.32;
-    transition: opacity 0.14s ease;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.14s ease, visibility 0.14s ease;
     left: calc(100vw - 92px - env(safe-area-inset-right));
     top: calc(100vh - 96px - env(safe-area-inset-bottom));
   }
   .touch-joy-base.active {
     opacity: 0.96;
+    visibility: visible;
     border-color: rgba(56, 189, 248, 0.85);
     background: rgba(12, 29, 51, 0.48);
   }
@@ -4377,24 +4379,36 @@
 
     // Online mode: server is 100% authoritative for peinch locks, damage, and cuts!
     if (gameMode === 'online') {
-      if (player && player.alive) {
-        peinchLocks.forEach(lk => {
-          if (lk.a === player || lk.b === player) {
-            inPeinchNow = true;
-            const other = lk.a === player ? lk.b : lk.a;
-            const sx = lk.x, sy = lk.y;
-            sfx.playSpark(player.peinchHeat > 0.6);
-            spoolShake = Math.min(8, spoolShake + dt * 32);
-            peinchSparks.push({ x: sx, y: sy, life: 0.16 });
-            if (Math.random() < 0.78) burstParticles(sx, sy, '#ffe066', 2, 145);
-            const dist = Math.max(40, Math.hypot(player.x - other.x, player.y - other.y));
-            player.vx += ((sx - player.x) / dist) * (95 * dt);
-          } else {
-            peinchSparks.push({ x: lk.x, y: lk.y, life: 0.14 });
-            if (Math.random() < 0.35) burstParticles(lk.x, lk.y, '#fde047', 1, 100);
-          }
-        });
-      }
+      const setOnlineKnotNode = (k, lx, ly) => {
+        if (!k || !k.stringNodes || k.stringNodes.length < 6) return;
+        k.lockKnot = { x: lx, y: ly };
+        const totalH = Math.max(80, (SKY_FLOOR + 260) - k.y);
+        const frac = Math.max(0.2, Math.min(0.82, ((SKY_FLOOR + 260) - ly) / totalH));
+        k.lockNodeIdx = Math.max(2, Math.min(k.stringNodes.length - 3, Math.round(frac * (k.stringNodes.length - 1))));
+      };
+      peinchLocks.forEach(lk => {
+        if (!lk.a || !lk.b || !lk.a.alive || !lk.b.alive) return;
+        const targetX = (lk.a.x + lk.b.x + lk.a.anchorX * 0.25 + lk.b.anchorX * 0.25) / 2.5;
+        const targetY = (lk.a.y + lk.b.y) * 0.5 + 56;
+        lk.x += (targetX - lk.x) * Math.min(1, dt * 10);
+        lk.y += (targetY - lk.y) * Math.min(1, dt * 10);
+        setOnlineKnotNode(lk.a, lk.x, lk.y);
+        setOnlineKnotNode(lk.b, lk.x, lk.y);
+        if (player && player.alive && (lk.a === player || lk.b === player)) {
+          inPeinchNow = true;
+          const other = lk.a === player ? lk.b : lk.a;
+          const sx = lk.x, sy = lk.y;
+          sfx.playSpark(player.peinchHeat > 0.6);
+          spoolShake = Math.min(8, spoolShake + dt * 32);
+          peinchSparks.push({ x: sx, y: sy, life: 0.16 });
+          if (Math.random() < 0.78) burstParticles(sx, sy, '#ffe066', 2, 145);
+          const dist = Math.max(40, Math.hypot(player.x - other.x, player.y - other.y));
+          player.vx += ((sx - player.x) / dist) * (115 * dt);
+        } else {
+          peinchSparks.push({ x: lk.x, y: lk.y, life: 0.14 });
+          if (Math.random() < 0.35) burstParticles(lk.x, lk.y, '#fde047', 1, 100);
+        }
+      });
     } else if (player && player.alive) {
       const pAX = player.anchorX;
       const pAY = SKY_FLOOR + 260;

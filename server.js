@@ -112,11 +112,17 @@ function resolveOnlinePeinch(room, dt) {
       if (lock) {
         lock.age += dt;
         const curRelX = a.x - b.x;
-        if (!lock.crossedThrough && Math.sign(curRelX) === lock.travelDirX && Math.abs(curRelX) > 20) {
+        const curSign = Math.sign(curRelX);
+        if (!lock.crossedThrough && curSign === lock.travelDirX && Math.abs(curRelX) > 18) {
           lock.crossedThrough = true;
         }
-        // Clean unlock only if retreating back before crossing through
-        if (!lock.crossedThrough && lock.age > 0.18 && !hit && !bodyClose && dist > Math.max(95, lock.entryDist + 24)) {
+        // 1) If passed through AND then returned back to original entry side -> UNLOCK!
+        if (lock.crossedThrough && lock.age > 0.25 && curSign === lock.entrySideX && !hit && !bodyClose && dist > 65) {
+          room.peinchLocks = room.peinchLocks.filter((l) => l !== lock);
+          continue;
+        }
+        // 2) If retreated back before crossing through -> UNLOCK!
+        if (!lock.crossedThrough && lock.age > 0.16 && curSign === lock.entrySideX && !hit && !bodyClose && dist > Math.max(80, lock.entryDist + 16)) {
           room.peinchLocks = room.peinchLocks.filter((l) => l !== lock);
           continue;
         }
@@ -125,7 +131,8 @@ function resolveOnlinePeinch(room, dt) {
       if (hit || bodyClose || lock) {
         if (!lock) {
           const relX = a.x - b.x;
-          const travelDirX = relX >= 0 ? -1 : 1;
+          const entrySideX = relX >= 0 ? 1 : -1;
+          const travelDirX = -entrySideX;
           lock = {
             aId: a.id,
             bId: b.id,
@@ -133,6 +140,7 @@ function resolveOnlinePeinch(room, dt) {
             y: hit ? hit.y : (a.y + b.y) / 2,
             age: 0,
             crossedThrough: false,
+            entrySideX,
             travelDirX,
             entryDist: dist
           };
