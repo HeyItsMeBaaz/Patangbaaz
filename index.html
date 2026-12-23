@@ -227,6 +227,139 @@
     max-height: 145px;
     overflow-y: auto;
   }
+  .voice-mode-row {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .voice-opt-btn {
+    padding: 4px 9px;
+    border-radius: 7px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.06);
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .voice-opt-btn.selected {
+    background: rgba(74, 222, 128, 0.22);
+    border-color: #4ade80;
+    color: #dcfce7;
+  }
+  .ability-btn.comms-btn {
+    display: none;
+    border-color: rgba(148, 163, 184, 0.65);
+    background: rgba(15, 23, 42, 0.78);
+    color: #f8fafc;
+  }
+  .ability-btn.comms-btn.online-only-show { display: flex; }
+  .ability-btn.comms-btn.chat-btn {
+    border-color: rgba(56, 189, 248, 0.75);
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
+  }
+  .ability-btn.comms-btn.mic-btn {
+    border-color: rgba(74, 222, 128, 0.65);
+    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.22);
+  }
+  .ability-btn.comms-btn.mic-btn.talking {
+    border-color: #4ade80;
+    background: rgba(22, 163, 74, 0.85);
+    box-shadow: 0 0 16px rgba(74, 222, 128, 0.8);
+    transform: scale(1.06);
+  }
+  .ability-btn.comms-btn.mic-btn.muted {
+    border-color: rgba(248, 113, 113, 0.75);
+    background: rgba(127, 29, 29, 0.62);
+  }
+  .comms-emoji {
+    font-size: 18px;
+    line-height: 1;
+    pointer-events: none;
+  }
+  .chat-feed {
+    position: absolute;
+    left: 12px;
+    top: 108px;
+    width: min(72vw, 270px);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    pointer-events: none;
+    z-index: 12;
+  }
+  .chat-msg {
+    background: rgba(15, 23, 42, 0.66);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9px;
+    padding: 4px 8px;
+    font-size: 11px;
+    line-height: 1.3;
+    color: #f8fafc;
+    backdrop-filter: blur(4px);
+    transition: opacity 0.5s ease;
+    word-break: break-word;
+  }
+  .chat-msg.fade { opacity: 0; }
+  .chat-msg .cm-name { font-weight: 800; color: #7dd3fc; margin-right: 4px; }
+  .chat-msg.me .cm-name { color: #fde047; }
+  .chat-input-wrap {
+    position: absolute;
+    left: 50%;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(88vw, 340px);
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1.5px solid rgba(56, 189, 248, 0.65);
+    border-radius: 12px;
+    padding: 5px 6px 5px 10px;
+    z-index: 35;
+    pointer-events: auto;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+  .chat-input-wrap.open { display: flex; }
+  .chat-input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .chat-send-btn {
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    color: #fff;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 6px 11px;
+    cursor: pointer;
+  }
+  @media (max-width: 720px), (hover: none) and (pointer: coarse) {
+    .chat-feed {
+      top: calc(max(6px, env(safe-area-inset-top)) + 98px);
+      left: max(8px, env(safe-area-inset-left));
+      width: min(56vw, 220px);
+    }
+    .chat-msg { font-size: 10px; padding: 3px 6px; }
+    .chat-input-wrap {
+      bottom: max(120px, env(safe-area-inset-bottom));
+      width: min(90vw, 310px);
+    }
+    .comms-emoji { font-size: 16px; }
+  }
   .online-actions-row {
     grid-column: 1 / -1;
     display: flex;
@@ -1445,8 +1578,25 @@
       <div id="lbRows"></div>
     </div>
 
-    <!-- RIGHT SIDE ABILITIES STACK -->
+    <div id="chatFeed" class="chat-feed"></div>
+    <div id="chatInputWrap" class="chat-input-wrap">
+      <input id="chatInput" class="chat-input" type="text" maxlength="120" placeholder="Type message... (Enter)" autocomplete="off" />
+      <button id="chatSendBtn" type="button" class="chat-send-btn">SEND</button>
+    </div>
+    <div id="remoteAudioBin" style="display:none;"></div>
+
+    <!-- ABILITIES STACK (with online CHAT above MIC above DASH) -->
     <div class="abilities-stack">
+      <button id="btnChatMob" type="button" class="ability-btn comms-btn chat-btn" title="Text Chat (G)">
+        <span class="ability-key">G</span>
+        <span class="comms-emoji">💬</span>
+        <span class="ability-label">CHAT</span>
+      </button>
+      <button id="btnMicMob" type="button" class="ability-btn comms-btn mic-btn" title="Hold to Say (R)">
+        <span class="ability-key">R</span>
+        <span class="comms-emoji" id="micEmoji">🎙</span>
+        <span class="ability-label" id="micLabel">HOLD</span>
+      </button>
       <button id="btnDash" class="ability-btn dash" title="Instant Dash (1) — Burst speed to lunge or escape">
         <span class="ability-key">1</span>
         <div class="cd-overlay" id="cdDash"></div>
@@ -1570,6 +1720,13 @@
             <button type="button" id="refreshRoomsBtn" class="mini-link-btn" style="padding:2px 7px;">↻ Refresh</button>
           </div>
           <div id="onlineRoomsList" class="online-rooms-list server-stack"></div>
+        </div>
+        <div class="voice-mode-row">
+          <label class="field-label" style="font-size:9.5px;margin:0;">Voice Chat</label>
+          <div class="rounds-pills">
+            <button type="button" id="voicePttBtn" class="voice-opt-btn selected" data-vmode="ptt">Hold to Say [R]</button>
+            <button type="button" id="voiceAlwaysBtn" class="voice-opt-btn" data-vmode="always">Always On</button>
+          </div>
         </div>
         <div class="online-actions-row">
           <button type="button" id="copyInviteBtn" class="mini-link-btn">📋 Copy Invite Link</button>
@@ -2073,6 +2230,36 @@
   const touchJoyKnob = document.getElementById('touchJoyKnob');
   const pauseBtn = document.getElementById('pauseBtn');
   const muteBtn = document.getElementById('muteBtn');
+  const voicePttBtn = document.getElementById('voicePttBtn');
+  const voiceAlwaysBtn = document.getElementById('voiceAlwaysBtn');
+  const btnChatMob = document.getElementById('btnChatMob');
+  const btnMicMob = document.getElementById('btnMicMob');
+  const micEmoji = document.getElementById('micEmoji');
+  const micLabel = document.getElementById('micLabel');
+  const chatFeed = document.getElementById('chatFeed');
+  const chatInputWrap = document.getElementById('chatInputWrap');
+  const chatInput = document.getElementById('chatInput');
+  const chatSendBtn = document.getElementById('chatSendBtn');
+  const remoteAudioBin = document.getElementById('remoteAudioBin');
+
+  let voiceMode = 'ptt'; // 'ptt' | 'always'
+  try {
+    const savedVm = localStorage.getItem('patangbaaz_voice_mode');
+    if (savedVm === 'always' || savedVm === 'ptt') voiceMode = savedVm;
+  } catch (e) {}
+  let localAudioStream = null;
+  let micPttHeld = false;
+  let micAlwaysMuted = false;
+  let micPermWarned = false;
+  let chatOpen = false;
+  let ffRespawnTimer = null;
+  const rtcPeers = new Map();
+  const RTC_CFG = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+  };
 
   const MAPS = [
     {
@@ -2689,6 +2876,10 @@
   }
 
   function closeNet() {
+    if (ffRespawnTimer) { clearTimeout(ffRespawnTimer); ffRespawnTimer = null; }
+    if (typeof teardownVoice === 'function') teardownVoice();
+    if (typeof closeChatInput === 'function') closeChatInput();
+    if (chatFeed) chatFeed.innerHTML = '';
     if (netWs) {
       try { netWs.close(); } catch (e) {}
       netWs = null;
@@ -2797,6 +2988,11 @@
             showCallout('SPECTATING • NEXT ROUND SOON', '#fde68a', 2.2);
           } else if (!royaleMatchOver) {
             showCallout(onlineSubMode === 'kite_royale' ? `KITE ROYALE • ${room}` : `FESTIVAL • ${fmtDurLabel(festivalDurationSec)}`, '#67e8f9', 1.3);
+          }
+          syncCommsButtonsVisibility();
+          if (voiceMode === 'always') ensureLocalMic().then(() => applyMicState());
+          if (Array.isArray(msg.peerIds)) {
+            msg.peerIds.forEach(pid => { if (pid !== netMyId) initiateRtcOffer(pid); });
           }
         } else if (msg.type === 'royale_round_start') {
           royaleCurrentRound = msg.round || 1;
@@ -3032,6 +3228,35 @@
             if (!seen.has(id)) remotePlayers.delete(id);
           }
           enemies = Array.from(remotePlayers.values());
+        } else if (msg.type === 'respawned') {
+          if (player && !royaleMatchOver) {
+            if (typeof msg.x === 'number' && typeof msg.y === 'number') {
+              player.x = msg.x;
+              player.y = msg.y;
+              player.anchorX = msg.x;
+              cam.x = Math.max(W * 0.5, Math.min(WORLD_W - W * 0.5, player.x));
+            }
+            player.vx = 0;
+            player.vy = 0;
+            player.angle = 0;
+            player.peinchHeat = 0;
+            player.pulling = false;
+            player.shieldTimer = 0;
+            player.invisTimer = 0;
+            player.dashTimer = 0;
+            player.speedTimer = 0;
+            player.alive = true;
+            energy = MAX_ENERGY;
+            exhaustedLock = 0;
+            dangerVignette.style.opacity = '0';
+            showCallout('BACK IN THE SKY!', '#4ade80', 1.3);
+          }
+        } else if (msg.type === 'chat') {
+          appendChatMessage(msg.senderName || 'Player', msg.text || '', msg.senderId === netMyId);
+        } else if (msg.type === 'rtc_signal') {
+          handleRtcSignal(msg.fromId, msg.data);
+        } else if (msg.type === 'peer_left') {
+          closeRtcPeer(msg.id);
         } else if (msg.type === 'cut') {
           if (msg.victimId === netMyId) {
             triggerPlayerCut(msg.killerName || 'Opponent');
@@ -3324,6 +3549,16 @@
       onlineKitesLost += 1;
       onlinePenchStreak = 0;
       saveOnlineCounters();
+      showCallout(`CUT BY ${(killerName || 'OPPONENT').toUpperCase()} — RESPAWNING...`, '#fca5a5', 2.3);
+      setTimeout(() => { dangerVignette.style.opacity = '0'; }, 650);
+      if (ffRespawnTimer) clearTimeout(ffRespawnTimer);
+      ffRespawnTimer = setTimeout(() => {
+        ffRespawnTimer = null;
+        if (gameMode === 'online' && !royaleMatchOver && netWs && netWs.readyState === 1) {
+          netWs.send(JSON.stringify({ type: 'respawn' }));
+        }
+      }, 2400);
+      return;
     } else if (gameMode === 'festival') {
       festivalLost += 1;
       festivalStreak = 0;
@@ -5545,7 +5780,15 @@
 
   document.getElementById('playBtn').addEventListener('click', startGame);
   document.getElementById('playAgainBtn').addEventListener('click', startGame);
-  document.getElementById('restartPauseBtn').addEventListener('click', startGame);
+  document.getElementById('restartPauseBtn').addEventListener('click', () => {
+    if (gameMode === 'online' && onlineSubMode === 'festival_fights' && !royaleMatchOver && netWs && netWs.readyState === 1) {
+      mode = 'playing';
+      pauseOverlay.classList.add('hidden');
+      netWs.send(JSON.stringify({ type: 'respawn' }));
+      return;
+    }
+    startGame();
+  });
 
   function goHome() {
     closeNet();
@@ -5557,6 +5800,7 @@
     roundPill.classList.remove('urgent');
     dangerVignette.style.opacity = '0';
     menuOverlay.classList.remove('hidden');
+    if (typeof syncCommsButtonsVisibility === 'function') syncCommsButtonsVisibility();
   }
   document.getElementById('menuBtn').addEventListener('click', goHome);
   document.getElementById('homePauseBtn').addEventListener('click', goHome);
@@ -5689,7 +5933,279 @@
     }
   });
 
+  // --- VOICE & TEXT CHAT ENGINE ---
+  function syncVoiceModeUI() {
+    if (voicePttBtn) voicePttBtn.classList.toggle('selected', voiceMode === 'ptt');
+    if (voiceAlwaysBtn) voiceAlwaysBtn.classList.toggle('selected', voiceMode === 'always');
+    applyMicState();
+  }
+  function setVoiceMode(vm) {
+    voiceMode = vm === 'always' ? 'always' : 'ptt';
+    micAlwaysMuted = false;
+    try { localStorage.setItem('patangbaaz_voice_mode', voiceMode); } catch (e) {}
+    syncVoiceModeUI();
+  }
+  if (voicePttBtn) voicePttBtn.addEventListener('click', () => setVoiceMode('ptt'));
+  if (voiceAlwaysBtn) voiceAlwaysBtn.addEventListener('click', () => setVoiceMode('always'));
+
+  function syncCommsButtonsVisibility() {
+    const show = (gameMode === 'online' && mode !== 'menu');
+    if (btnChatMob) btnChatMob.classList.toggle('online-only-show', show);
+    if (btnMicMob) btnMicMob.classList.toggle('online-only-show', show);
+    applyMicState();
+  }
+
+  function applyMicState() {
+    const transmitting = (voiceMode === 'always') ? !micAlwaysMuted : micPttHeld;
+    if (localAudioStream) {
+      localAudioStream.getAudioTracks().forEach(t => { t.enabled = !!transmitting; });
+    }
+    if (btnMicMob) {
+      btnMicMob.classList.toggle('talking', transmitting && !!localAudioStream);
+      btnMicMob.classList.toggle('muted', voiceMode === 'always' && micAlwaysMuted);
+    }
+    if (micEmoji && micLabel) {
+      if (voiceMode === 'always') {
+        micEmoji.textContent = micAlwaysMuted ? '🔇' : '🎙';
+        micLabel.textContent = micAlwaysMuted ? 'MUTED' : 'LIVE';
+      } else {
+        micEmoji.textContent = micPttHeld ? '🟢' : '🎙';
+        micLabel.textContent = micPttHeld ? 'SAYING' : 'HOLD';
+      }
+    }
+  }
+
+  async function ensureLocalMic() {
+    if (localAudioStream) return localAudioStream;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (!micPermWarned) {
+        micPermWarned = true;
+        showCallout('VOICE UNAVAILABLE ON THIS BROWSER', '#fca5a5', 2.0);
+      }
+      return null;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      localAudioStream = stream;
+      applyMicState();
+      // Attach tracks to any existing WebRTC peer connections
+      rtcPeers.forEach((pc, peerId) => {
+        const hasAudio = pc.getSenders().some(sd => sd.track && sd.track.kind === 'audio');
+        if (!hasAudio) {
+          stream.getAudioTracks().forEach(t => pc.addTrack(t, stream));
+          if (netWs && netWs.readyState === 1) {
+            pc.createOffer().then(offer => {
+              pc.setLocalDescription(offer);
+              netWs.send(JSON.stringify({ type: 'rtc_signal', targetId: peerId, data: { sdp: offer } }));
+            }).catch(() => {});
+          }
+        }
+      });
+      return stream;
+    } catch (e) {
+      if (!micPermWarned) {
+        micPermWarned = true;
+        showCallout('ALLOW MIC PERMISSION FOR VOICE', '#fde68a', 2.2);
+      }
+      return null;
+    }
+  }
+
+  function createRtcPeer(peerId) {
+    if (rtcPeers.has(peerId)) return rtcPeers.get(peerId);
+    if (typeof RTCPeerConnection === 'undefined') return null;
+    const pc = new RTCPeerConnection(RTC_CFG);
+    rtcPeers.set(peerId, pc);
+    if (localAudioStream) {
+      localAudioStream.getAudioTracks().forEach(t => pc.addTrack(t, localAudioStream));
+    }
+    pc.onicecandidate = (ev) => {
+      if (ev.candidate && netWs && netWs.readyState === 1) {
+        netWs.send(JSON.stringify({ type: 'rtc_signal', targetId: peerId, data: { candidate: ev.candidate } }));
+      }
+    };
+    pc.ontrack = (ev) => {
+      if (!remoteAudioBin) return;
+      let a = document.getElementById('aud-' + peerId);
+      if (!a) {
+        a = document.createElement('audio');
+        a.id = 'aud-' + peerId;
+        a.autoplay = true;
+        a.playsInline = true;
+        remoteAudioBin.appendChild(a);
+      }
+      if (ev.streams && ev.streams[0]) a.srcObject = ev.streams[0];
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+        closeRtcPeer(peerId);
+      }
+    };
+    return pc;
+  }
+
+  async function initiateRtcOffer(peerId) {
+    const pc = createRtcPeer(peerId);
+    if (!pc) return;
+    try {
+      const offer = await pc.createOffer({ offerToReceiveAudio: true });
+      await pc.setLocalDescription(offer);
+      if (netWs && netWs.readyState === 1) {
+        netWs.send(JSON.stringify({ type: 'rtc_signal', targetId: peerId, data: { sdp: offer } }));
+      }
+    } catch (e) {}
+  }
+
+  async function handleRtcSignal(fromId, data) {
+    if (!fromId || !data) return;
+    const pc = createRtcPeer(fromId);
+    if (!pc) return;
+    try {
+      if (data.sdp) {
+        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        if (data.sdp.type === 'offer') {
+          if (voiceMode === 'always' && !localAudioStream) await ensureLocalMic();
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          if (netWs && netWs.readyState === 1) {
+            netWs.send(JSON.stringify({ type: 'rtc_signal', targetId: fromId, data: { sdp: answer } }));
+          }
+        }
+      } else if (data.candidate) {
+        await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+      }
+    } catch (e) {}
+  }
+
+  function closeRtcPeer(peerId) {
+    const pc = rtcPeers.get(peerId);
+    if (pc) {
+      try { pc.close(); } catch (e) {}
+      rtcPeers.delete(peerId);
+    }
+    const a = document.getElementById('aud-' + peerId);
+    if (a) a.remove();
+  }
+
+  function teardownVoice() {
+    Array.from(rtcPeers.keys()).forEach(closeRtcPeer);
+    if (localAudioStream) {
+      localAudioStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+      localAudioStream = null;
+    }
+    micPttHeld = false;
+    micAlwaysMuted = false;
+    if (remoteAudioBin) remoteAudioBin.innerHTML = '';
+    applyMicState();
+  }
+
+  function startPtt() {
+    if (gameMode !== 'online') return;
+    micPttHeld = true;
+    applyMicState();
+    ensureLocalMic().then(() => applyMicState());
+  }
+  function stopPtt() {
+    micPttHeld = false;
+    applyMicState();
+  }
+
+  if (btnMicMob) {
+    let micPointerId = null;
+    btnMicMob.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (voiceMode === 'always') {
+        micAlwaysMuted = !micAlwaysMuted;
+        ensureLocalMic().then(() => applyMicState());
+        applyMicState();
+      } else {
+        micPointerId = e.pointerId;
+        startPtt();
+      }
+    });
+    const endMic = (e) => {
+      if (voiceMode !== 'ptt') return;
+      if (micPointerId === null || e.pointerId === micPointerId) {
+        micPointerId = null;
+        stopPtt();
+      }
+    };
+    btnMicMob.addEventListener('pointerup', endMic);
+    btnMicMob.addEventListener('pointercancel', endMic);
+    btnMicMob.addEventListener('pointerleave', endMic);
+  }
+
+  function appendChatMessage(name, text, isMe) {
+    if (!chatFeed || !text) return;
+    const row = document.createElement('div');
+    row.className = 'chat-msg' + (isMe ? ' me' : '');
+    row.innerHTML = `<span class="cm-name">${escHtml(name)}:</span>${escHtml(text)}`;
+    chatFeed.appendChild(row);
+    while (chatFeed.children.length > 5) chatFeed.removeChild(chatFeed.firstChild);
+    setTimeout(() => {
+      row.classList.add('fade');
+      setTimeout(() => { if (row.parentNode) row.remove(); }, 600);
+    }, 7500);
+  }
+
+  function openChatInput() {
+    if (gameMode !== 'online' || !chatInputWrap || !chatInput) return;
+    chatOpen = true;
+    chatInputWrap.classList.add('open');
+    setTimeout(() => { try { chatInput.focus(); } catch (e) {} }, 10);
+  }
+  function closeChatInput() {
+    chatOpen = false;
+    if (chatInputWrap) chatInputWrap.classList.remove('open');
+    if (chatInput) {
+      chatInput.value = '';
+      try { chatInput.blur(); } catch (e) {}
+    }
+  }
+  function sendChatMessage() {
+    if (!chatInput) return;
+    const txt = (chatInput.value || '').trim().slice(0, 120);
+    if (txt && netWs && netWs.readyState === 1) {
+      netWs.send(JSON.stringify({ type: 'chat', text: txt }));
+    }
+    closeChatInput();
+  }
+  if (btnChatMob) {
+    btnChatMob.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (chatOpen) closeChatInput();
+      else openChatInput();
+    });
+  }
+  if (chatSendBtn) {
+    chatSendBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sendChatMessage();
+    });
+  }
+  if (chatInput) {
+    chatInput.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.code === 'Enter') {
+        e.preventDefault();
+        sendChatMessage();
+      } else if (e.code === 'Escape') {
+        e.preventDefault();
+        closeChatInput();
+      }
+    });
+  }
+  syncVoiceModeUI();
+
   window.addEventListener('keydown', (e) => {
+    if (chatOpen || document.activeElement === chatInput || document.activeElement === playerNameInput || document.activeElement === roomCodeInput) {
+      if (e.code === 'Escape' && chatOpen) closeChatInput();
+      return;
+    }
     keys[e.code] = true;
     if (e.code === 'Space' && mode === 'playing') {
       e.preventDefault();
@@ -5698,11 +6214,25 @@
     if (e.code === 'Digit1') triggerAbility('dash');
     if (e.code === 'Digit2') triggerAbility('speed');
     if (e.code === 'Digit3') triggerAbility('shield');
+    if (e.code === 'KeyG' && gameMode === 'online' && mode === 'playing') {
+      e.preventDefault();
+      openChatInput();
+    }
+    if (e.code === 'KeyR' && gameMode === 'online' && mode !== 'menu' && !e.repeat) {
+      if (voiceMode === 'always') {
+        micAlwaysMuted = !micAlwaysMuted;
+        ensureLocalMic().then(() => applyMicState());
+        applyMicState();
+      } else {
+        startPtt();
+      }
+    }
     if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   });
   window.addEventListener('keyup', (e) => {
     keys[e.code] = false;
     if (e.code === 'Space') kheenchBtn.classList.remove('pulling');
+    if (e.code === 'KeyR' && voiceMode === 'ptt') stopPtt();
   });
 
   const isTouchMobile = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;

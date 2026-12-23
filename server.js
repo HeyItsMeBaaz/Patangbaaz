@@ -333,6 +333,7 @@ function removePlayer(room, id) {
   if (!room) return;
   room.players.delete(id);
   room.replayReady.delete(id);
+  broadcast(room, { type: 'peer_left', id });
   if (room.hostId === id) {
     const nextHost = room.players.keys().next();
     room.hostId = nextHost.done ? null : nextHost.value;
@@ -526,9 +527,12 @@ wss.on('connection', (ws) => {
         ? Math.max(0, Math.ceil((activeRoom.replayEndsAt - Date.now()) / 1000))
         : 0;
 
+      const peerIds = [];
+      activeRoom.players.forEach((_, pid) => { if (pid !== id) peerIds.push(pid); });
       ws.send(JSON.stringify({
         type: 'joined',
         id,
+        peerIds,
         room: activeRoom.code,
         hostId: activeRoom.hostId,
         x: sp.x,
@@ -600,6 +604,52 @@ wss.on('connection', (ws) => {
       activeRoom.replayReady.add(id);
       broadcastReplayUpdate(activeRoom);
       checkReplayStart(activeRoom);
+      return;
+    }
+
+    if (msg.type === 'respawn') {
+      if (activeRoom.mode !== 'festival_fights' || activeRoom.matchOver) return;
+      const sp = pickSpreadSpawn(activeRoom, id);
+      p.x = sp.x;
+      p.y = sp.y;
+      p.anchorX = sp.x;
+      p.vx = 0;
+      p.vy = 0;
+      p.angle = 0;
+      p.pulling = false;
+      p.shield = false;
+      p.invis = false;
+      p.dash = false;
+      p.peinchHeat = 0;
+      p.alive = true;
+      ws.send(JSON.stringify({ type: 'respawned', x: sp.x, y: sp.y }));
+      return;
+    }
+
+    if (msg.type === 'chat') {
+      const text = String(msg.text || '').trim().slice(0, 120);
+      if (!text) return;
+      broadcast(activeRoom, {
+        type: 'chat',
+        senderId: id,
+        senderName: p.name,
+        text,
+        ts: Date.now()
+      });
+      return;
+    }
+
+    if (msg.type === 'rtc_signal' && msg.targetId && msg.data) {
+      const target = activeRoom.players.get(String(msg.targetId));
+      if (target && target.ws.readyState === 1 && target.id !== id) {
+        try {
+          target.ws.send(JSON.stringify({
+            type: 'rtc_signal',
+            fromId: id,
+            data: msg.data
+          }));
+        } catch {}
+      }
       return;
     }
 
