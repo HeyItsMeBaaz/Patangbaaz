@@ -684,7 +684,12 @@ function removePlayer(room, id) {
   }
 }
 
-// Cloudflare Realtime TURN credential generator & short-term cache
+// TURN credential generator (supports Metered Open Relay [no card] & Cloudflare TURN)
+const METERED_RAW_DOMAIN = (process.env.METERED_DOMAIN || process.env.METERED_APP_NAME || '').trim();
+const METERED_DOMAIN = METERED_RAW_DOMAIN
+  ? (METERED_RAW_DOMAIN.includes('.') ? METERED_RAW_DOMAIN : `${METERED_RAW_DOMAIN}.metered.live`)
+  : '';
+const METERED_API_KEY = (process.env.METERED_API_KEY || '').trim();
 const CF_TURN_ID = process.env.TURN_TOKEN_ID || process.env.TURN_KEY_ID || '';
 const CF_TURN_TOKEN = process.env.TURN_API_TOKEN || process.env.TURN_KEY_API_TOKEN || '';
 const DEFAULT_STUN_SERVERS = [
@@ -692,6 +697,7 @@ const DEFAULT_STUN_SERVERS = [
 ];
 let cachedIceServers = null;
 let cachedIceExpiresAt = 0;
+let cachedTurnProvider = null;
 
 async function handleIceServersRequest(req, res) {
   const headers = {
@@ -704,7 +710,9 @@ async function handleIceServersRequest(req, res) {
     res.end();
     return;
   }
-  if (!CF_TURN_ID || !CF_TURN_TOKEN) {
+  const hasMetered = !!(METERED_DOMAIN && METERED_API_KEY);
+  const hasCloudflare = !!(CF_TURN_ID && CF_TURN_TOKEN);
+  if (!hasMetered && !hasCloudflare) {
     res.writeHead(200, headers);
     res.end(JSON.stringify({ iceServers: DEFAULT_STUN_SERVERS, turnConfigured: false }));
     return;
@@ -712,37 +720,48 @@ async function handleIceServersRequest(req, res) {
   const now = Date.now();
   if (cachedIceServers && now < cachedIceExpiresAt) {
     res.writeHead(200, headers);
-    res.end(JSON.stringify({ iceServers: cachedIceServers, turnConfigured: true, cached: true }));
+    res.end(JSON.stringify({ iceServers: cachedIceServers, turnConfigured: true, provider: cachedTurnProvider, cached: true }));
     return;
   }
   try {
-    const resp = await fetch(
-      `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(CF_TURN_ID)}/credentials/generate-ice-servers`,
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${CF_TURN_TOKEN}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ ttl: 86400 })
+    if (hasMetered) {
+      const resp = await fetch(
+        `https://${METERED_DOMAIN}/api/v1/turn/credentials?apiKey=${encodeURIComponent(METERED_API_KEY)}`
+      );
+      if (!resp.ok) throw new Error(`Metered TURN HTTP ${resp.status}`);
+      const turnServers = await resp.json();
+      if (!Array.isArray(turnServers) || turnServers.length === 0) {
+        throw new Error('Empty iceServers from Metered');
       }
-    );
-    if (!resp.ok) {
-      throw new Error(`Cloudflare TURN HTTP ${resp.status}`);
+      cachedIceServers = [...DEFAULT_STUN_SERVERS, ...turnServers];
+      cachedIceExpiresAt = now + 6 * 60 * 60 * 1000;
+      cachedTurnProvider = 'metered';
+    } else {
+      const resp = await fetch(
+        `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(CF_TURN_ID)}/credentials/generate-ice-servers`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${CF_TURN_TOKEN}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ ttl: 86400 })
+        }
+      );
+      if (!resp.ok) throw new Error(`Cloudflare TURN HTTP ${resp.status}`);
+      const data = await resp.json();
+      const cfServers = Array.isArray(data.iceServers)
+        ? data.iceServers
+        : (data.iceServers ? [data.iceServers] : []);
+      if (cfServers.length === 0) throw new Error('Empty iceServers from Cloudflare');
+      cachedIceServers = [...DEFAULT_STUN_SERVERS, ...cfServers];
+      cachedIceExpiresAt = now + 12 * 60 * 60 * 1000;
+      cachedTurnProvider = 'cloudflare';
     }
-    const data = await resp.json();
-    const cfServers = Array.isArray(data.iceServers)
-      ? data.iceServers
-      : (data.iceServers ? [data.iceServers] : []);
-    if (cfServers.length === 0) {
-      throw new Error('Empty iceServers from Cloudflare');
-    }
-    cachedIceServers = [...DEFAULT_STUN_SERVERS, ...cfServers];
-    cachedIceExpiresAt = now + 12 * 60 * 60 * 1000; // cache 12h (credentials valid 24h)
     res.writeHead(200, headers);
-    res.end(JSON.stringify({ iceServers: cachedIceServers, turnConfigured: true }));
+    res.end(JSON.stringify({ iceServers: cachedIceServers, turnConfigured: true, provider: cachedTurnProvider }));
   } catch (err) {
-    console.error('[TURN] Failed to fetch Cloudflare ICE servers:', err && err.message ? err.message : err);
+    console.error('[TURN] Failed to fetch ICE servers:', err && err.message ? err.message : err);
     res.writeHead(200, headers);
     res.end(JSON.stringify({ iceServers: DEFAULT_STUN_SERVERS, turnConfigured: false, error: 'turn_fetch_failed' }));
   }
