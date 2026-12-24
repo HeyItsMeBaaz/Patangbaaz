@@ -642,6 +642,227 @@
     gap: 8px;
     flex-wrap: wrap;
   }
+  .replay-mode-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-bottom: 6px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgba(255,255,255,0.09);
+  }
+  .replay-mode-btns {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .replay-mode-btn {
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.82);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+  .replay-mode-btn.selected {
+    background: rgba(255,143,51,0.25);
+    border-color: #ff8f33;
+    color: #ffe0b2;
+  }
+  .replay-mode-btn.royale.selected {
+    background: rgba(251,191,36,0.24);
+    border-color: #fbbf24;
+    color: #fef08a;
+  }
+  .srv-phase {
+    display: inline-block;
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 1px 5px;
+    border-radius: 999px;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+  .srv-phase.lobby {
+    background: rgba(34,211,238,0.18);
+    color: #67e8f9;
+    border: 1px solid rgba(34,211,238,0.38);
+  }
+  .srv-phase.live {
+    background: rgba(52,211,153,0.16);
+    color: #6ee7b7;
+    border: 1px solid rgba(52,211,153,0.36);
+  }
+  .srv-phase.replay {
+    background: rgba(251,191,36,0.18);
+    color: #fde68a;
+    border: 1px solid rgba(251,191,36,0.38);
+  }
+  .room-lobby-card {
+    max-width: 470px;
+    width: min(94vw, 470px);
+    max-height: 92dvh;
+    overflow-y: auto;
+    text-align: center;
+  }
+  .lobby-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .lobby-room-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(34,211,238,0.14);
+    border: 1px solid rgba(34,211,238,0.4);
+    color: #a5f3fc;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  .lobby-copy-btn {
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.08);
+    color: #fef3c7;
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .lobby-players {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 6px 0 10px;
+    max-height: 155px;
+    overflow-y: auto;
+    text-align: left;
+  }
+  .lobby-player-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 9px;
+    padding: 5px 9px;
+  }
+  .lobby-player-row.is-me {
+    border-color: rgba(255,143,51,0.55);
+    background: rgba(255,143,51,0.1);
+  }
+  .lobby-player-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .lobby-kite-mini {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lobby-kite-mini svg {
+    width: 20px;
+    height: 20px;
+  }
+  .lobby-player-name {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #fff7ed;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lobby-badges {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .lobby-badge {
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
+  .lobby-badge.host {
+    background: rgba(251,191,36,0.2);
+    color: #fde68a;
+    border: 1px solid rgba(251,191,36,0.45);
+  }
+  .lobby-badge.me {
+    background: rgba(56,189,248,0.18);
+    color: #bae6fd;
+    border: 1px solid rgba(56,189,248,0.4);
+  }
+  .lobby-settings {
+    background: rgba(255,255,255,0.045);
+    border: 1px solid rgba(255,255,255,0.11);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    text-align: left;
+  }
+  .lobby-setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .lobby-setting-row:last-child {
+    margin-bottom: 0;
+  }
+  .lobby-map-pills {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .lobby-map-btn {
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.8);
+    border-radius: 7px;
+    padding: 3px 7px;
+    font-size: 9.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .lobby-map-btn.selected {
+    background: rgba(34,211,238,0.2);
+    border-color: #22d3ee;
+    color: #cffafe;
+  }
+  .lobby-status {
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.75);
+    min-height: 16px;
+    margin: 4px 0 8px;
+  }
+  .lobby-status.warn { color: #fde68a; }
+  .lobby-status.err { color: #fca5a5; }
+  .lobby-status.ok { color: #6ee7b7; }
+
   .replay-map-chip {
     display: inline-flex;
     align-items: center;
@@ -1973,6 +2194,7 @@
       <div id="oeKiteRow" class="replay-kite-row"></div>
 
       <div id="oeHostBox" class="replay-host-box">
+        <div id="oeHostModeRow" class="replay-mode-row"></div>
         <span id="oeHostLabel" class="field-label" style="font-size:9.5px;margin:0;">Match Time</span>
         <div id="oeHostPills" class="rounds-pills"></div>
       </div>
@@ -1980,6 +2202,45 @@
       <div style="display:flex;gap:8px;">
         <button id="oeReplayBtn" type="button" class="btn-primary replay-ready-btn" style="flex:1.5;padding:11px 12px;font-size:14px;">REPLAY</button>
         <button id="oeLeaveBtn" type="button" class="btn-secondary" style="flex:1;padding:11px 10px;font-size:13px;">LEAVE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONLINE ROOM LOBBY OVERLAY -->
+  <div id="roomLobbyOverlay" class="overlay hidden">
+    <div class="card room-lobby-card">
+      <div class="lobby-head-row">
+        <div class="lobby-room-pill">ROOM <span id="rlRoomCode">JAIPUR</span></div>
+        <button id="rlCopyInviteBtn" type="button" class="lobby-copy-btn">📋 Copy Invite</button>
+      </div>
+      <h2 id="rlTitle" style="font-family:'Baloo 2',sans-serif;font-size:1.7rem;color:#ffe0b2;line-height:1.05;margin-bottom:2px;">WAITING LOBBY</h2>
+      <div id="rlSub" style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.68);margin-bottom:4px;">0 players connected</div>
+
+      <div id="rlPlayers" class="lobby-players"></div>
+
+      <div class="field-label" style="font-size:9.5px;margin:2px 0 2px;text-align:left;">Your Kite</div>
+      <div id="rlKiteRow" class="replay-kite-row"></div>
+
+      <div class="lobby-settings">
+        <div class="lobby-setting-row">
+          <span class="field-label" style="font-size:9.5px;margin:0;">Game Mode</span>
+          <div id="rlModeBtns" class="replay-mode-btns"></div>
+        </div>
+        <div class="lobby-setting-row">
+          <span id="rlParamLabel" class="field-label" style="font-size:9.5px;margin:0;">Match Time</span>
+          <div id="rlParamPills" class="rounds-pills"></div>
+        </div>
+        <div class="lobby-setting-row">
+          <span class="field-label" style="font-size:9.5px;margin:0;">Arena Map</span>
+          <div id="rlMapPills" class="lobby-map-pills"></div>
+        </div>
+      </div>
+
+      <div id="rlStatus" class="lobby-status">Waiting for host to start...</div>
+
+      <div style="display:flex;gap:8px;">
+        <button id="rlStartBtn" type="button" class="btn-primary" style="flex:1.6;padding:11px 12px;font-size:14px;">START MATCH</button>
+        <button id="rlLeaveBtn" type="button" class="btn-secondary" style="flex:1;padding:11px 10px;font-size:13px;">LEAVE</button>
       </div>
     </div>
   </div>
@@ -2304,10 +2565,24 @@
   const oeReplayFill = document.getElementById('oeReplayFill');
   const oeKiteRow = document.getElementById('oeKiteRow');
   const oeHostBox = document.getElementById('oeHostBox');
+  const oeHostModeRow = document.getElementById('oeHostModeRow');
   const oeHostLabel = document.getElementById('oeHostLabel');
   const oeHostPills = document.getElementById('oeHostPills');
   const oeReplayBtn = document.getElementById('oeReplayBtn');
   const oeLeaveBtn = document.getElementById('oeLeaveBtn');
+  const roomLobbyOverlay = document.getElementById('roomLobbyOverlay');
+  const rlRoomCode = document.getElementById('rlRoomCode');
+  const rlCopyInviteBtn = document.getElementById('rlCopyInviteBtn');
+  const rlSub = document.getElementById('rlSub');
+  const rlPlayers = document.getElementById('rlPlayers');
+  const rlKiteRow = document.getElementById('rlKiteRow');
+  const rlModeBtns = document.getElementById('rlModeBtns');
+  const rlParamLabel = document.getElementById('rlParamLabel');
+  const rlParamPills = document.getElementById('rlParamPills');
+  const rlMapPills = document.getElementById('rlMapPills');
+  const rlStatus = document.getElementById('rlStatus');
+  const rlStartBtn = document.getElementById('rlStartBtn');
+  const rlLeaveBtn = document.getElementById('rlLeaveBtn');
   const modeDesc = document.getElementById('modeDesc');
   const roundPill = document.getElementById('roundPill');
   const leaderboardBox = document.getElementById('leaderboard');
@@ -2395,7 +2670,177 @@
   const rtcMakingOffer = new Set();
   const rtcRestarted = new Set();
 
+  // --- BULLETPROOF WEBSOCKET VOICE RELAY (G.711 μ-law @ 12kHz over WSS port 443) ---
+  // Works on Airtel Wi-Fi, Concord Wi-Fi, Jio, hotspots & strict symmetric NAT/CGNAT
+  const VOICE_SR = 12000;
+  let voiceAudioCtx = null;
+  let voiceSourceNode = null;
+  let voiceProcNode = null;
+  let voiceGainMute = null;
+  let voiceHangoverFrames = 0;
+  const voicePlayCursor = new Map();
+  let voiceActivelySpeaking = false;
+
+  function ensureVoiceAudioCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!voiceAudioCtx || voiceAudioCtx.state === 'closed') {
+      try { voiceAudioCtx = new AC(); } catch (e) { return null; }
+    }
+    if (voiceAudioCtx.state === 'suspended') {
+      voiceAudioCtx.resume().catch(() => {});
+    }
+    return voiceAudioCtx;
+  }
+
+  function linearToMulaw(sample) {
+    const BIAS = 0x84;
+    const CLIP = 32635;
+    let s = Math.max(-1, Math.min(1, sample)) * 32767;
+    let sign = 0;
+    if (s < 0) { sign = 0x80; s = -s; }
+    if (s > CLIP) s = CLIP;
+    s = (s | 0) + BIAS;
+    let exp = 7;
+    for (let mask = 0x4000; (s & mask) === 0 && exp > 0; exp--, mask >>= 1) {}
+    const mantissa = (s >> (exp + 3)) & 0x0f;
+    return (~(sign | (exp << 4) | mantissa)) & 0xff;
+  }
+
+  function mulawToLinear(u) {
+    u = (~u) & 0xff;
+    const sign = u & 0x80;
+    const exp = (u >> 4) & 0x07;
+    const mantissa = u & 0x0f;
+    let t = (((mantissa << 3) + 0x84) << exp) - 0x84;
+    return (sign ? -t : t) / 32768;
+  }
+
+  function bytesToBase64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function base64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function playIncomingVoicePcm(fromId, sr, b64) {
+    if (!fromId || !b64 || gameMode !== 'online') return;
+    const ctx = ensureVoiceAudioCtx();
+    if (!ctx) return;
+    let bytes;
+    try { bytes = base64ToBytes(b64); } catch (e) { return; }
+    if (bytes.length === 0) return;
+    const rate = Math.max(8000, Math.min(24000, sr || VOICE_SR));
+    const buf = ctx.createBuffer(1, bytes.length, rate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < bytes.length; i++) ch[i] = mulawToLinear(bytes[i]);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    const now = ctx.currentTime;
+    let cursor = voicePlayCursor.get(fromId) || 0;
+    if (cursor < now + 0.015 || cursor > now + 0.40) {
+      cursor = now + 0.06;
+    }
+    try {
+      src.start(cursor);
+      voicePlayCursor.set(fromId, cursor + buf.duration);
+    } catch (e) {}
+  }
+
+  function startVoiceCapturePipeline(stream) {
+    const ctx = ensureVoiceAudioCtx();
+    if (!ctx || !stream) return;
+    stopVoiceCapturePipeline();
+    try {
+      voiceSourceNode = ctx.createMediaStreamSource(stream);
+      const bufSize = 4096;
+      voiceProcNode = ctx.createScriptProcessor(bufSize, 1, 1);
+      voiceGainMute = ctx.createGain();
+      voiceGainMute.gain.value = 0;
+      const inRate = ctx.sampleRate || 48000;
+      const ratio = inRate / VOICE_SR;
+
+      voiceProcNode.onaudioprocess = (ev) => {
+        if (gameMode !== 'online' || !netWs || netWs.readyState !== 1) {
+          voiceActivelySpeaking = false;
+          return;
+        }
+        const transmitting = (voiceMode === 'always') ? !micAlwaysMuted : micPttHeld;
+        if (!transmitting) {
+          voiceHangoverFrames = 0;
+          voiceActivelySpeaking = false;
+          return;
+        }
+        const input = ev.inputBuffer.getChannelData(0);
+        let sumSq = 0;
+        for (let i = 0; i < input.length; i += 4) sumSq += input[i] * input[i];
+        const rms = Math.sqrt(sumSq / Math.ceil(input.length / 4));
+        if (voiceMode === 'always') {
+          if (rms > 0.012) {
+            voiceHangoverFrames = 4;
+          } else if (voiceHangoverFrames > 0) {
+            voiceHangoverFrames--;
+          } else {
+            voiceActivelySpeaking = false;
+            return;
+          }
+        }
+        voiceActivelySpeaking = true;
+
+        const outLen = Math.max(1, Math.floor(input.length / ratio));
+        const encoded = new Uint8Array(outLen);
+        for (let i = 0; i < outLen; i++) {
+          const start = Math.floor(i * ratio);
+          const end = Math.min(input.length, Math.floor((i + 1) * ratio));
+          let acc = 0;
+          const cnt = Math.max(1, end - start);
+          for (let j = start; j < end; j++) acc += input[j];
+          encoded[i] = linearToMulaw(acc / cnt);
+        }
+        try {
+          netWs.send(JSON.stringify({
+            type: 'voice_pcm',
+            sr: VOICE_SR,
+            pcm: bytesToBase64(encoded)
+          }));
+        } catch (e) {}
+      };
+
+      voiceSourceNode.connect(voiceProcNode);
+      voiceProcNode.connect(voiceGainMute);
+      voiceGainMute.connect(ctx.destination);
+    } catch (e) {}
+  }
+
+  function stopVoiceCapturePipeline() {
+    if (voiceProcNode) {
+      voiceProcNode.onaudioprocess = null;
+      try { voiceProcNode.disconnect(); } catch (e) {}
+      voiceProcNode = null;
+    }
+    if (voiceSourceNode) {
+      try { voiceSourceNode.disconnect(); } catch (e) {}
+      voiceSourceNode = null;
+    }
+    if (voiceGainMute) {
+      try { voiceGainMute.disconnect(); } catch (e) {}
+      voiceGainMute = null;
+    }
+    voiceHangoverFrames = 0;
+    voiceActivelySpeaking = false;
+  }
+
   function unlockRemoteAudioPlayback() {
+    if (voiceAudioCtx && voiceAudioCtx.state === 'suspended') {
+      voiceAudioCtx.resume().catch(() => {});
+    }
     if (!remoteAudioBin) return;
     remoteAudioBin.querySelectorAll('audio').forEach(a => {
       if (a.paused) a.play().catch(() => {});
@@ -2403,6 +2848,7 @@
   }
   document.addEventListener('pointerdown', unlockRemoteAudioPlayback, { passive: true });
   document.addEventListener('keydown', unlockRemoteAudioPlayback, { passive: true });
+  document.addEventListener('touchstart', unlockRemoteAudioPlayback, { passive: true });
 
   const MAPS = [
     {
@@ -2603,6 +3049,11 @@
   let lastStandings = [];
   let lastReplayKiteHtml = '';
   let lastHostPillsKey = '';
+  let activeRoomCode = '';
+  let roomPhase = 'menu';
+  let lobbyPlayers = [];
+  let lastLobbyKiteHtml = '';
+  let lastLobbyKey = '';
 
   function fmtMatchTime(sec) {
     const t = Math.max(0, Math.ceil(Number(sec) || 0));
@@ -3091,6 +3542,8 @@
           closeNet();
           return;
         } else if (msg.type === 'joined') {
+          activeRoomCode = msg.room || room;
+          roomPhase = msg.phase || 'playing';
           if (msg.mapId && MAPS.some(m => m.id === msg.mapId)) activeMapId = msg.mapId;
           if (msg.hostId) onlineHostId = msg.hostId;
           if (msg.nextMapId) onlineNextMapId = msg.nextMapId;
@@ -3106,40 +3559,126 @@
           onlinePenchStreak = 0;
           onlineKitesLost = 0;
           onlineStatus.className = 'online-status ok';
-          onlineStatus.textContent = `Connected! In room ${room}.`;
-          resetMatch();
+          onlineStatus.textContent = `Connected! In room ${activeRoomCode}.`;
+
+          if (roomPhase === 'lobby') {
+            lobbyPlayers = Array.isArray(msg.lobbyPlayers) ? msg.lobbyPlayers : [];
+            lastLobbyKey = '';
+            enemies = [];
+            mode = 'lobby';
+            menuOverlay.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+            if (onlineEndOverlay) onlineEndOverlay.classList.add('hidden');
+            hud.classList.add('hidden');
+            dangerVignette.style.opacity = '0';
+            if (roomLobbyOverlay) roomLobbyOverlay.classList.remove('hidden');
+            renderRoomLobby();
+            syncCommsButtonsVisibility();
+            ensureVoiceAudioCtx();
+            if (voiceMode === 'always') ensureLocalMic().then(() => applyMicState());
+          } else {
+            resetMatch();
+            enemies = [];
+            mode = 'playing';
+            menuOverlay.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+            if (roomLobbyOverlay) roomLobbyOverlay.classList.add('hidden');
+            if (onlineEndOverlay) onlineEndOverlay.classList.add('hidden');
+            hud.classList.remove('hidden');
+            dangerVignette.style.opacity = '0';
+            if (onlineSubMode === 'kite_royale') {
+              roundPill.textContent = `KITE ROYALE • ROUND ${royaleCurrentRound} / ${royaleTotalRounds}`;
+              roundPill.classList.add('show');
+            } else {
+              roundPill.classList.remove('show', 'urgent');
+            }
+            leaderboardBox.style.display = '';
+            if (player && typeof msg.x === 'number' && typeof msg.y === 'number') {
+              player.x = msg.x;
+              player.y = msg.y;
+              player.anchorX = msg.x;
+              cam.x = Math.max(W * 0.5, Math.min(WORLD_W - W * 0.5, player.x));
+            }
+            if (player && msg.alive === false && !royaleMatchOver) {
+              player.alive = false;
+              showCallout('SPECTATING • NEXT ROUND SOON', '#fde68a', 2.2);
+            } else if (!royaleMatchOver) {
+              showCallout(onlineSubMode === 'kite_royale' ? `KITE ROYALE • ${activeRoomCode}` : `FESTIVAL • ${fmtDurLabel(festivalDurationSec)}`, '#67e8f9', 1.3);
+            }
+            syncCommsButtonsVisibility();
+            ensureVoiceAudioCtx();
+            if (voiceMode === 'always') ensureLocalMic().then(() => applyMicState());
+          }
+        } else if (msg.type === 'lobby_update') {
+          if (msg.room) activeRoomCode = msg.room;
+          if (msg.phase) roomPhase = msg.phase;
+          if (msg.hostId) onlineHostId = msg.hostId;
+          if (msg.mapId && MAPS.some(m => m.id === msg.mapId)) activeMapId = msg.mapId;
+          if (msg.onlineMode) onlineSubMode = msg.onlineMode;
+          if (typeof msg.totalRounds === 'number') royaleTotalRounds = msg.totalRounds;
+          if (typeof msg.durationSec === 'number') festivalDurationSec = msg.durationSec;
+          if (Array.isArray(msg.players)) lobbyPlayers = msg.players;
+          if (roomPhase === 'lobby') {
+            mode = 'lobby';
+            menuOverlay.classList.add('hidden');
+            if (onlineEndOverlay) onlineEndOverlay.classList.add('hidden');
+            hud.classList.add('hidden');
+            if (roomLobbyOverlay) roomLobbyOverlay.classList.remove('hidden');
+            renderRoomLobby();
+          }
+        } else if (msg.type === 'lobby_error') {
+          if (rlStatus) {
+            rlStatus.className = 'lobby-status err';
+            rlStatus.textContent = msg.message || 'Cannot start match yet.';
+          }
+        } else if (msg.type === 'match_started') {
+          if (msg.room) activeRoomCode = msg.room;
+          roomPhase = 'playing';
+          if (msg.mapId && MAPS.some(m => m.id === msg.mapId)) activeMapId = msg.mapId;
+          if (msg.hostId) onlineHostId = msg.hostId;
+          if (msg.onlineMode) onlineSubMode = msg.onlineMode;
+          onlineNextMapId = null;
+          royaleCurrentRound = msg.round || 1;
+          royaleTotalRounds = msg.totalRounds || royaleTotalRounds;
+          if (typeof msg.durationSec === 'number') festivalDurationSec = msg.durationSec;
+          if (typeof msg.timeLeftSec === 'number') festivalTimeLeft = msg.timeLeftSec;
+          royaleRoundActive = !!msg.roundActive;
+          royaleMatchOver = false;
+          replayReadyIds = [];
+          replayReadyCount = 0;
+          onlineMyPoints = 0;
+          onlinePenchTotal = 0;
+          onlinePenchStreak = 0;
+          onlineKitesLost = 0;
           enemies = [];
+          resetMatch();
           mode = 'playing';
           menuOverlay.classList.add('hidden');
           pauseOverlay.classList.add('hidden');
           gameOverOverlay.classList.add('hidden');
+          if (roomLobbyOverlay) roomLobbyOverlay.classList.add('hidden');
           if (onlineEndOverlay) onlineEndOverlay.classList.add('hidden');
           hud.classList.remove('hidden');
           dangerVignette.style.opacity = '0';
+          leaderboardBox.style.display = '';
           if (onlineSubMode === 'kite_royale') {
             roundPill.textContent = `KITE ROYALE • ROUND ${royaleCurrentRound} / ${royaleTotalRounds}`;
             roundPill.classList.add('show');
+            roundPill.classList.remove('urgent');
           } else {
             roundPill.classList.remove('show', 'urgent');
           }
-          leaderboardBox.style.display = '';
-          if (player && typeof msg.x === 'number' && typeof msg.y === 'number') {
-            player.x = msg.x;
-            player.y = msg.y;
-            player.anchorX = msg.x;
+          if (player && msg.spawns && msg.spawns[netMyId]) {
+            const sp = msg.spawns[netMyId];
+            player.x = sp.x;
+            player.y = sp.y;
+            player.anchorX = sp.x;
             cam.x = Math.max(W * 0.5, Math.min(WORLD_W - W * 0.5, player.x));
           }
-          if (player && msg.alive === false && !royaleMatchOver) {
-            player.alive = false;
-            showCallout('SPECTATING • NEXT ROUND SOON', '#fde68a', 2.2);
-          } else if (!royaleMatchOver) {
-            showCallout(onlineSubMode === 'kite_royale' ? `KITE ROYALE • ${room}` : `FESTIVAL • ${fmtDurLabel(festivalDurationSec)}`, '#67e8f9', 1.3);
-          }
+          showCallout(onlineSubMode === 'kite_royale' ? `KITE ROYALE • ${activeRoomCode}` : `FESTIVAL • ${fmtDurLabel(festivalDurationSec)}`, '#67e8f9', 1.4);
           syncCommsButtonsVisibility();
-          if (voiceMode === 'always') ensureLocalMic().then(() => applyMicState());
-          if (Array.isArray(msg.peerIds)) {
-            msg.peerIds.forEach(pid => { if (pid !== netMyId) initiateRtcOffer(pid); });
-          }
         } else if (msg.type === 'royale_round_start') {
           royaleCurrentRound = msg.round || 1;
           royaleTotalRounds = msg.totalRounds || royaleTotalRounds;
@@ -3487,8 +4026,10 @@
           }
         } else if (msg.type === 'chat') {
           appendChatMessage(msg.senderName || 'Player', msg.text || '', msg.senderId === netMyId);
+        } else if (msg.type === 'voice_pcm') {
+          playIncomingVoicePcm(msg.fromId, msg.sr, msg.pcm);
         } else if (msg.type === 'rtc_signal') {
-          handleRtcSignal(msg.fromId, msg.data);
+          // Legacy fallback ignored when WebSocket voice relay is active
         } else if (msg.type === 'powerup_removed' && msg.id) {
           powerups = powerups.filter(pu => pu.id !== msg.id);
         } else if (msg.type === 'peer_left') {
@@ -5784,9 +6325,13 @@
       }
       onlineRoomsList.innerHTML = rooms.map(r => {
         const isR = r.mode === 'kite_royale';
-        const modeTxt = isR ? `👑 Royale R${r.currentRound}/${r.totalRounds}` : `Festival ${fmtMatchTime(r.timeLeftSec)}`;
+        const ph = r.phase === 'lobby' ? 'lobby' : (r.phase === 'replay' ? 'replay' : 'live');
+        const phLabel = ph === 'lobby' ? 'LOBBY' : (ph === 'replay' ? 'REPLAY' : 'LIVE');
+        const modeTxt = ph === 'lobby'
+          ? (isR ? `👑 Royale (${r.totalRounds}R)` : `Festival (${fmtDurLabel(r.durationSec || 180)})`)
+          : (isR ? `👑 Royale R${r.currentRound}/${r.totalRounds}` : `Festival ${fmtMatchTime(r.timeLeftSec)}`);
         const mapName = getMapSpec(r.mapId).short;
-        return `<button type="button" class="server-list-item ${isR ? 'royale' : ''}" data-code="${escHtml(r.code)}"><span>${escHtml(r.code)}</span><span class="server-list-meta">${escHtml(mapName)} • ${modeTxt} • ${r.players} →</span></button>`;
+        return `<button type="button" class="server-list-item ${isR ? 'royale' : ''}" data-code="${escHtml(r.code)}"><span>${escHtml(r.code)}<span class="srv-phase ${ph}">${phLabel}</span></span><span class="server-list-meta">${escHtml(mapName)} • ${modeTxt} • ${r.players} →</span></button>`;
       }).join('');
       onlineRoomsList.querySelectorAll('.server-list-item').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -5949,11 +6494,30 @@
       }
     }
 
-    // Host parameter tweaking
+    // Host gamemode + parameter tweaking
     const isHost = !!(netMyId && onlineHostId && netMyId === onlineHostId);
     const pillsKey = `${isHost}|${isRoyale}|${royaleTotalRounds}|${festivalDurationSec}`;
     if (oeHostBox && oeHostLabel && oeHostPills && pillsKey !== lastHostPillsKey) {
       lastHostPillsKey = pillsKey;
+      if (oeHostModeRow) {
+        if (isHost) {
+          oeHostModeRow.innerHTML = `<span class="field-label" style="font-size:9.5px;margin:0;">Host • Mode</span><div class="replay-mode-btns"><button type="button" class="replay-mode-btn${!isRoyale ? ' selected' : ''}" data-hmode="festival_fights">Festival Fights</button><button type="button" class="replay-mode-btn royale${isRoyale ? ' selected' : ''}" data-hmode="kite_royale">👑 Kite Royale</button></div>`;
+          oeHostModeRow.querySelectorAll('[data-hmode]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const nm = btn.dataset.hmode;
+              if (nm === onlineSubMode) return;
+              onlineSubMode = nm;
+              if (netWs && netWs.readyState === 1) {
+                netWs.send(JSON.stringify({ type: 'update_params', onlineMode: nm }));
+              }
+              lastHostPillsKey = '';
+              renderOnlineEndOverlay();
+            });
+          });
+        } else {
+          oeHostModeRow.innerHTML = `<span class="field-label" style="font-size:9.5px;margin:0;">Next Mode</span><span style="font-size:10.5px;font-weight:800;color:${isRoyale ? '#fde68a' : '#a5f3fc'};">${isRoyale ? '👑 Kite Royale' : 'Festival Fights'}</span>`;
+        }
+      }
       oeHostLabel.textContent = isHost
         ? (isRoyale ? 'Host • Rounds' : 'Host • Match Time')
         : (isRoyale ? `Rounds: ${royaleTotalRounds}` : `Match Time: ${fmtDurLabel(festivalDurationSec)}`);
@@ -5995,6 +6559,187 @@
     updateReplayCountdownUI();
   }
 
+  function renderRoomLobby() {
+    if (!roomLobbyOverlay) return;
+    const isHost = !!(netMyId && onlineHostId && netMyId === onlineHostId);
+    const isRoyale = onlineSubMode === 'kite_royale';
+    const count = lobbyPlayers.length;
+    if (rlRoomCode) rlRoomCode.textContent = activeRoomCode || sanitizeRoom(roomCodeInput.value);
+    if (rlSub) rlSub.textContent = `${count} player${count === 1 ? '' : 's'} connected • ${isHost ? 'You are the Host' : 'Waiting for Host'}`;
+
+    // Connected player list
+    if (rlPlayers) {
+      if (count === 0) {
+        rlPlayers.innerHTML = `<div class="server-empty">Connecting to room...</div>`;
+      } else {
+        rlPlayers.innerHTML = lobbyPlayers.map(pl => {
+          const k = KITES.find(x => x.id === pl.kiteId) || KITES[0];
+          const isMe = pl.id === netMyId;
+          return `<div class="lobby-player-row${isMe ? ' is-me' : ''}"><div class="lobby-player-left"><div class="lobby-kite-mini">${kiteSvg(k)}</div><div class="lobby-player-name">${escHtml(pl.name || 'Flyer')}</div></div><div class="lobby-badges">${pl.isHost ? '<span class="lobby-badge host">HOST</span>' : ''}${isMe ? '<span class="lobby-badge me">YOU</span>' : ''}</div></div>`;
+        }).join('');
+      }
+    }
+
+    // Kite switcher
+    if (rlKiteRow) {
+      const kHtml = KITES.map(k => {
+        const sel = k.id === selectedKiteId ? ' selected' : '';
+        return `<button type="button" class="replay-kite-btn${sel}" data-lkite="${k.id}">${kiteSvg(k)}<span>${k.name.split(' ')[0]}</span></button>`;
+      }).join('');
+      if (kHtml !== lastLobbyKiteHtml) {
+        lastLobbyKiteHtml = kHtml;
+        rlKiteRow.innerHTML = kHtml;
+        rlKiteRow.querySelectorAll('[data-lkite]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const kid = btn.dataset.lkite;
+            selectedKiteId = kid;
+            try { localStorage.setItem('patangbaaz_kite', kid); } catch (e) {}
+            renderKiteSelector();
+            if (netWs && netWs.readyState === 1) {
+              netWs.send(JSON.stringify({ type: 'set_kite', kiteId: kid }));
+            }
+            lastLobbyKiteHtml = '';
+            renderRoomLobby();
+          });
+        });
+      }
+    }
+
+    // Settings (host-editable, read-only for guests)
+    const lKey = `${isHost}|${onlineSubMode}|${activeMapId}|${royaleTotalRounds}|${festivalDurationSec}`;
+    if (lKey !== lastLobbyKey) {
+      lastLobbyKey = lKey;
+      if (rlModeBtns) {
+        if (isHost) {
+          rlModeBtns.innerHTML = `<button type="button" class="replay-mode-btn${!isRoyale ? ' selected' : ''}" data-lmode="festival_fights">Festival Fights</button><button type="button" class="replay-mode-btn royale${isRoyale ? ' selected' : ''}" data-lmode="kite_royale">👑 Kite Royale</button>`;
+          rlModeBtns.querySelectorAll('[data-lmode]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const nm = btn.dataset.lmode;
+              if (nm === onlineSubMode) return;
+              onlineSubMode = nm;
+              if (netWs && netWs.readyState === 1) {
+                netWs.send(JSON.stringify({ type: 'update_params', onlineMode: nm }));
+              }
+              lastLobbyKey = '';
+              renderRoomLobby();
+            });
+          });
+        } else {
+          rlModeBtns.innerHTML = `<span style="font-size:10.5px;font-weight:800;color:${isRoyale ? '#fde68a' : '#a5f3fc'};">${isRoyale ? '👑 Kite Royale' : 'Festival Fights'}</span>`;
+        }
+      }
+
+      if (rlParamLabel) {
+        rlParamLabel.textContent = isRoyale ? 'Rounds' : 'Match Time';
+      }
+      if (rlParamPills) {
+        if (isHost) {
+          if (isRoyale) {
+            rlParamPills.innerHTML = [3, 5, 7, 10].map(n =>
+              `<button type="button" class="round-opt-btn${n === royaleTotalRounds ? ' selected' : ''}" data-lrounds="${n}">${n}</button>`
+            ).join('');
+            rlParamPills.querySelectorAll('[data-lrounds]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                royaleTotalRounds = parseInt(btn.dataset.lrounds, 10) || 5;
+                if (netWs && netWs.readyState === 1) {
+                  netWs.send(JSON.stringify({ type: 'update_params', totalRounds: royaleTotalRounds }));
+                }
+                lastLobbyKey = '';
+                renderRoomLobby();
+              });
+            });
+          } else {
+            rlParamPills.innerHTML = [60, 120, 180, 300, 420].map(sec =>
+              `<button type="button" class="dur-opt-btn${sec === festivalDurationSec ? ' selected' : ''}" data-ldur="${sec}">${fmtDurLabel(sec)}</button>`
+            ).join('');
+            rlParamPills.querySelectorAll('[data-ldur]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                festivalDurationSec = parseInt(btn.dataset.ldur, 10) || 180;
+                if (netWs && netWs.readyState === 1) {
+                  netWs.send(JSON.stringify({ type: 'update_params', durationSec: festivalDurationSec }));
+                }
+                lastLobbyKey = '';
+                renderRoomLobby();
+              });
+            });
+          }
+        } else {
+          rlParamPills.innerHTML = `<span style="font-size:10.5px;font-weight:800;color:#fff7ed;">${isRoyale ? `${royaleTotalRounds} Rounds` : fmtDurLabel(festivalDurationSec)}</span>`;
+        }
+      }
+
+      if (rlMapPills) {
+        if (isHost) {
+          rlMapPills.innerHTML = MAPS.map(m =>
+            `<button type="button" class="lobby-map-btn${m.id === activeMapId ? ' selected' : ''}" data-lmap="${m.id}">${escHtml(m.short)}</button>`
+          ).join('');
+          rlMapPills.querySelectorAll('[data-lmap]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const mid = btn.dataset.lmap;
+              if (mid === activeMapId) return;
+              activeMapId = mid;
+              if (netWs && netWs.readyState === 1) {
+                netWs.send(JSON.stringify({ type: 'update_params', mapId: mid }));
+              }
+              lastLobbyKey = '';
+              renderRoomLobby();
+            });
+          });
+        } else {
+          rlMapPills.innerHTML = `<span style="font-size:10.5px;font-weight:800;color:#a5f3fc;">${escHtml(getMapSpec(activeMapId).name)}</span>`;
+        }
+      }
+    }
+
+    // Start condition & button state
+    const canStart = isHost && (isRoyale ? count >= 2 : count >= 1);
+    if (rlStartBtn) {
+      rlStartBtn.disabled = !canStart;
+      rlStartBtn.style.opacity = canStart ? '1' : '0.45';
+      rlStartBtn.textContent = isHost ? 'START MATCH' : 'WAITING FOR HOST...';
+    }
+    if (rlStatus) {
+      if (!isHost) {
+        rlStatus.className = 'lobby-status';
+        rlStatus.textContent = isRoyale && count < 2
+          ? 'Waiting for at least 2 players for Kite Royale...'
+          : 'Waiting for host to start the match...';
+      } else if (isRoyale && count < 2) {
+        rlStatus.className = 'lobby-status warn';
+        rlStatus.textContent = 'Need at least 2 players to start Kite Royale.';
+      } else {
+        rlStatus.className = 'lobby-status ok';
+        rlStatus.textContent = 'Ready to launch whenever you are!';
+      }
+    }
+  }
+
+  if (rlStartBtn) {
+    rlStartBtn.addEventListener('click', () => {
+      if (netWs && netWs.readyState === 1) {
+        netWs.send(JSON.stringify({ type: 'start_match' }));
+      }
+    });
+  }
+  if (rlLeaveBtn) {
+    rlLeaveBtn.addEventListener('click', goHome);
+  }
+  if (rlCopyInviteBtn) {
+    rlCopyInviteBtn.addEventListener('click', async () => {
+      const code = activeRoomCode || sanitizeRoom(roomCodeInput.value);
+      const inviteUrl = isHostedHttp
+        ? `${location.origin}${location.pathname}?room=${encodeURIComponent(code)}`
+        : code;
+      try {
+        await navigator.clipboard.writeText(inviteUrl);
+        rlCopyInviteBtn.textContent = '✓ Copied!';
+      } catch (e) {
+        rlCopyInviteBtn.textContent = code;
+      }
+      setTimeout(() => { if (rlCopyInviteBtn) rlCopyInviteBtn.textContent = '📋 Copy Invite'; }, 1600);
+    });
+  }
+
   if (oeReplayBtn) {
     oeReplayBtn.addEventListener('click', () => {
       if (netWs && netWs.readyState === 1) {
@@ -6023,9 +6768,15 @@
   function goHome() {
     closeNet();
     mode = 'menu';
+    roomPhase = 'menu';
+    activeRoomCode = '';
+    lobbyPlayers = [];
+    lastLobbyKey = '';
+    lastLobbyKiteHtml = '';
     hud.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
     gameOverOverlay.classList.add('hidden');
+    if (roomLobbyOverlay) roomLobbyOverlay.classList.add('hidden');
     if (onlineEndOverlay) onlineEndOverlay.classList.add('hidden');
     roundPill.classList.remove('urgent');
     dangerVignette.style.opacity = '0';
@@ -6240,15 +6991,8 @@
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       });
       localAudioStream = stream;
+      startVoiceCapturePipeline(stream);
       applyMicState();
-      // Attach tracks to any existing WebRTC peer connections & renegotiate safely
-      rtcPeers.forEach((pc, peerId) => {
-        const hasAudio = pc.getSenders().some(sd => sd.track && sd.track.kind === 'audio');
-        if (!hasAudio) {
-          stream.getAudioTracks().forEach(t => pc.addTrack(t, stream));
-          initiateRtcOffer(peerId, false);
-        }
-      });
       return stream;
     } catch (e) {
       if (!micPermWarned) {
@@ -6389,11 +7133,14 @@
     rtcPendingIce.delete(peerId);
     rtcMakingOffer.delete(peerId);
     rtcRestarted.delete(peerId);
+    voicePlayCursor.delete(peerId);
     const a = document.getElementById('aud-' + peerId);
     if (a) a.remove();
   }
 
   function teardownVoice() {
+    stopVoiceCapturePipeline();
+    voicePlayCursor.clear();
     Array.from(rtcPeers.keys()).forEach(closeRtcPeer);
     if (localAudioStream) {
       localAudioStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });

@@ -40,7 +40,7 @@ function segIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
 }
 
 function updateRoomPowerups(room, dt) {
-  if (room.matchOver) {
+  if (room.phase !== 'playing' || room.matchOver) {
     room.powerups = [];
     return;
   }
@@ -75,7 +75,7 @@ function clearPlayerLocks(room, playerId) {
 }
 
 function resolveOnlinePeinch(room, dt) {
-  if (room.matchOver) {
+  if (room.phase !== 'playing' || room.matchOver) {
     room.peinchLocks = [];
     return;
   }
@@ -270,6 +270,7 @@ function getRoom(code) {
       roundActive: false,
       roundEnding: false,
       lastEndedRound: 0,
+      phase: 'lobby', // 'lobby' | 'playing' | 'replay'
       matchOver: false,
       replayReady: new Set(),
       replayEndsAt: null,
@@ -337,6 +338,103 @@ function buildStandings(room) {
   return standings;
 }
 
+function buildLobbyPlayers(room) {
+  const list = [];
+  room.players.forEach((p) => {
+    list.push({
+      id: p.id,
+      name: p.name,
+      kiteId: p.kiteId,
+      isHost: p.id === room.hostId
+    });
+  });
+  return list;
+}
+
+function broadcastLobbyUpdate(room) {
+  broadcast(room, {
+    type: 'lobby_update',
+    room: room.code,
+    phase: room.phase,
+    hostId: room.hostId,
+    mapId: room.mapId,
+    onlineMode: room.mode,
+    totalRounds: room.totalRounds,
+    durationSec: room.durationSec,
+    players: buildLobbyPlayers(room)
+  });
+}
+
+function startLobbyMatch(room) {
+  if (room.phase !== 'lobby' || room.players.size === 0) return false;
+  if (room.mode === 'kite_royale' && room.players.size < 2) return false;
+  if (room.nextRoundTimer) {
+    clearTimeout(room.nextRoundTimer);
+    room.nextRoundTimer = null;
+  }
+  room.phase = 'playing';
+  room.matchOver = false;
+  room.replayEndsAt = null;
+  room.replayReady.clear();
+  room.peinchLocks = [];
+  room.powerups = [];
+  room.powerupTimer = 2.6;
+  room.currentRound = 1;
+  room.roundEnding = false;
+  room.lastEndedRound = 0;
+
+  const spawns = {};
+  room.players.forEach((p) => { p.alive = false; });
+  room.players.forEach((p) => {
+    const sp = pickSpreadSpawn(room, p.id);
+    p.x = sp.x;
+    p.y = sp.y;
+    p.anchorX = sp.x;
+    p.vx = 0;
+    p.vy = 0;
+    p.angle = 0;
+    p.pulling = false;
+    p.shield = false;
+    p.invis = false;
+    p.dash = false;
+    p.speed = false;
+    p.peinchHeat = 0;
+    p.score = 0;
+    p.points = 0;
+    p.pench = 0;
+    p.streak = 0;
+    p.lost = 0;
+    p.alive = true;
+    spawns[p.id] = sp;
+  });
+
+  if (room.mode === 'kite_royale') {
+    room.roundActive = true;
+    room.matchEndsAt = null;
+    room.timeLeftSec = 0;
+  } else {
+    room.roundActive = true;
+    room.matchEndsAt = Date.now() + room.durationSec * 1000;
+    room.timeLeftSec = room.durationSec;
+  }
+
+  broadcast(room, {
+    type: 'match_started',
+    room: room.code,
+    phase: room.phase,
+    onlineMode: room.mode,
+    mapId: room.mapId,
+    hostId: room.hostId,
+    round: 1,
+    totalRounds: room.totalRounds,
+    durationSec: room.durationSec,
+    timeLeftSec: room.timeLeftSec,
+    roundActive: room.roundActive,
+    spawns
+  });
+  return true;
+}
+
 function broadcastReplayUpdate(room) {
   const replayLeftSec = room.replayEndsAt
     ? Math.max(0, Math.ceil((room.replayEndsAt - Date.now()) / 1000))
@@ -361,6 +459,7 @@ function endOnlineMatch(room) {
     clearTimeout(room.nextRoundTimer);
     room.nextRoundTimer = null;
   }
+  room.phase = 'replay';
   room.matchOver = true;
   room.roundActive = false;
   room.roundEnding = false;
@@ -397,6 +496,7 @@ function startReplayMatch(room) {
   }
   room.mapId = VALID_MAPS.includes(room.nextMapId) ? room.nextMapId : pickRandomMap(room.mapId);
   room.nextMapId = null;
+  room.phase = 'playing';
   room.matchOver = false;
   room.replayEndsAt = null;
   room.replayReady.clear();
@@ -574,6 +674,8 @@ function removePlayer(room, id) {
       room.nextRoundTimer = null;
     }
     rooms.delete(room.code);
+  } else if (room.phase === 'lobby') {
+    broadcastLobbyUpdate(room);
   } else if (room.matchOver) {
     broadcastReplayUpdate(room);
     checkReplayStart(room);
@@ -621,6 +723,7 @@ const server = http.createServer((req, res) => {
       if (r.players.size === 0) return;
       list.push({
         code: r.code,
+        phase: r.phase,
         mapId: r.mapId,
         mode: r.mode,
         players: r.players.size,
@@ -701,7 +804,7 @@ wss.on('connection', (ws) => {
           onlineMode: activeRoom.mode,
           totalRounds: activeRoom.totalRounds,
           durationSec: activeRoom.durationSec,
-          message: 'Server already hosted, please use the Join option.'
+          message: `Room "${activeRoom.code}" already exists — join it or pick another server name.`
         }));
         activeRoom = null;
         return;
@@ -718,19 +821,15 @@ wss.on('connection', (ws) => {
         activeRoom.roundActive = false;
         activeRoom.roundEnding = false;
         activeRoom.lastEndedRound = 0;
+        activeRoom.phase = 'lobby';
         activeRoom.matchOver = false;
         activeRoom.replayReady.clear();
         activeRoom.replayEndsAt = null;
+        activeRoom.matchEndsAt = null;
+        activeRoom.timeLeftSec = reqDuration;
         if (activeRoom.nextRoundTimer) {
           clearTimeout(activeRoom.nextRoundTimer);
           activeRoom.nextRoundTimer = null;
-        }
-        if (reqMode === 'festival_fights') {
-          activeRoom.matchEndsAt = Date.now() + reqDuration * 1000;
-          activeRoom.timeLeftSec = reqDuration;
-        } else {
-          activeRoom.matchEndsAt = null;
-          activeRoom.timeLeftSec = 0;
         }
       }
 
@@ -783,14 +882,17 @@ wss.on('connection', (ws) => {
         totalRounds: activeRoom.totalRounds,
         durationSec: activeRoom.durationSec,
         timeLeftSec: Math.max(0, activeRoom.timeLeftSec || 0),
+        phase: activeRoom.phase,
+        lobbyPlayers: activeRoom.phase === 'lobby' ? buildLobbyPlayers(activeRoom) : [],
         roundActive: activeRoom.roundActive,
         matchOver: activeRoom.matchOver,
         replayLeftSec,
         alive: joinAlive
       }));
 
-      // If someone joins during the post-match replay screen, show them the replay lobby immediately
-      if (activeRoom.matchOver) {
+      if (activeRoom.phase === 'lobby') {
+        broadcastLobbyUpdate(activeRoom);
+      } else if (activeRoom.matchOver) {
         ws.send(JSON.stringify({
           type: 'match_end',
           onlineMode: activeRoom.mode,
@@ -806,13 +908,6 @@ wss.on('connection', (ws) => {
           standings: buildStandings(activeRoom)
         }));
         broadcastReplayUpdate(activeRoom);
-      } else if (
-        activeRoom.mode === 'kite_royale' &&
-        !activeRoom.roundActive &&
-        !activeRoom.roundEnding &&
-        activeRoom.players.size >= 2
-      ) {
-        startRoyaleRound(activeRoom, 1);
       }
       return;
     }
@@ -823,18 +918,38 @@ wss.on('connection', (ws) => {
 
     if (msg.type === 'set_kite') {
       p.kiteId = String(msg.kiteId || 'jaipur').slice(0, 20);
+      if (activeRoom.phase === 'lobby') broadcastLobbyUpdate(activeRoom);
+      return;
+    }
+
+    if (msg.type === 'start_match') {
+      if (id !== activeRoom.hostId || activeRoom.phase !== 'lobby') return;
+      const ok = startLobbyMatch(activeRoom);
+      if (!ok) {
+        ws.send(JSON.stringify({
+          type: 'lobby_error',
+          message: 'Need at least 2 players to start Kite Royale.'
+        }));
+      }
       return;
     }
 
     if (msg.type === 'update_params') {
-      if (id !== activeRoom.hostId || !activeRoom.matchOver) return;
-      if (activeRoom.mode === 'kite_royale' && typeof msg.totalRounds !== 'undefined') {
+      if (id !== activeRoom.hostId || activeRoom.phase === 'playing') return;
+      if (msg.onlineMode === 'kite_royale' || msg.onlineMode === 'festival_fights') {
+        activeRoom.mode = msg.onlineMode;
+      }
+      if (activeRoom.phase === 'lobby' && msg.mapId && VALID_MAPS.includes(msg.mapId)) {
+        activeRoom.mapId = msg.mapId;
+      }
+      if (typeof msg.totalRounds !== 'undefined') {
         activeRoom.totalRounds = Math.max(1, Math.min(20, parseInt(msg.totalRounds, 10) || activeRoom.totalRounds));
       }
-      if (activeRoom.mode === 'festival_fights' && typeof msg.durationSec !== 'undefined') {
+      if (typeof msg.durationSec !== 'undefined') {
         activeRoom.durationSec = Math.max(30, Math.min(1800, parseInt(msg.durationSec, 10) || activeRoom.durationSec));
       }
-      broadcastReplayUpdate(activeRoom);
+      if (activeRoom.phase === 'lobby') broadcastLobbyUpdate(activeRoom);
+      else broadcastReplayUpdate(activeRoom);
       return;
     }
 
@@ -884,6 +999,22 @@ wss.on('connection', (ws) => {
         senderName: p.name,
         text,
         ts: Date.now()
+      });
+      return;
+    }
+
+    if (msg.type === 'voice_pcm' && typeof msg.pcm === 'string' && msg.pcm.length > 0 && msg.pcm.length <= 8192) {
+      const sr = Math.max(8000, Math.min(24000, parseInt(msg.sr, 10) || 12000));
+      const payload = JSON.stringify({
+        type: 'voice_pcm',
+        fromId: id,
+        sr,
+        pcm: msg.pcm
+      });
+      activeRoom.players.forEach((other, oid) => {
+        if (oid !== id && other.ws.readyState === 1) {
+          try { other.ws.send(payload); } catch {}
+        }
       });
       return;
     }
@@ -1022,11 +1153,11 @@ const tickTimer = setInterval(() => {
     room.wind.angle += (room.wind.targetAngle - room.wind.angle) * dt * 0.65;
     room.wind.speed += (room.wind.targetSpeed - room.wind.speed) * dt * 0.65;
 
-    if (room.matchOver) {
+    if (room.phase === 'replay' || room.matchOver) {
       if (room.replayEndsAt && now >= room.replayEndsAt) {
         startReplayMatch(room);
       }
-    } else {
+    } else if (room.phase === 'playing') {
       resolveOnlinePeinch(room, dt);
       updateRoomPowerups(room, dt);
       if (room.mode === 'festival_fights' && room.matchEndsAt) {
@@ -1071,6 +1202,7 @@ const tickTimer = setInterval(() => {
 
     broadcast(room, {
       type: 'state',
+      phase: room.phase,
       mapId: room.mapId,
       nextMapId: room.nextMapId,
       hostId: room.hostId,
