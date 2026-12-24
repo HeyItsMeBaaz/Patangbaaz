@@ -684,6 +684,70 @@ function removePlayer(room, id) {
   }
 }
 
+// Cloudflare Realtime TURN credential generator & short-term cache
+const CF_TURN_ID = process.env.TURN_TOKEN_ID || process.env.TURN_KEY_ID || '';
+const CF_TURN_TOKEN = process.env.TURN_API_TOKEN || process.env.TURN_KEY_API_TOKEN || '';
+const DEFAULT_STUN_SERVERS = [
+  { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
+];
+let cachedIceServers = null;
+let cachedIceExpiresAt = 0;
+
+async function handleIceServersRequest(req, res) {
+  const headers = {
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-store',
+    'Access-Control-Allow-Origin': '*'
+  };
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, headers);
+    res.end();
+    return;
+  }
+  if (!CF_TURN_ID || !CF_TURN_TOKEN) {
+    res.writeHead(200, headers);
+    res.end(JSON.stringify({ iceServers: DEFAULT_STUN_SERVERS, turnConfigured: false }));
+    return;
+  }
+  const now = Date.now();
+  if (cachedIceServers && now < cachedIceExpiresAt) {
+    res.writeHead(200, headers);
+    res.end(JSON.stringify({ iceServers: cachedIceServers, turnConfigured: true, cached: true }));
+    return;
+  }
+  try {
+    const resp = await fetch(
+      `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(CF_TURN_ID)}/credentials/generate-ice-servers`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${CF_TURN_TOKEN}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ ttl: 86400 })
+      }
+    );
+    if (!resp.ok) {
+      throw new Error(`Cloudflare TURN HTTP ${resp.status}`);
+    }
+    const data = await resp.json();
+    const cfServers = Array.isArray(data.iceServers)
+      ? data.iceServers
+      : (data.iceServers ? [data.iceServers] : []);
+    if (cfServers.length === 0) {
+      throw new Error('Empty iceServers from Cloudflare');
+    }
+    cachedIceServers = [...DEFAULT_STUN_SERVERS, ...cfServers];
+    cachedIceExpiresAt = now + 12 * 60 * 60 * 1000; // cache 12h (credentials valid 24h)
+    res.writeHead(200, headers);
+    res.end(JSON.stringify({ iceServers: cachedIceServers, turnConfigured: true }));
+  } catch (err) {
+    console.error('[TURN] Failed to fetch Cloudflare ICE servers:', err && err.message ? err.message : err);
+    res.writeHead(200, headers);
+    res.end(JSON.stringify({ iceServers: DEFAULT_STUN_SERVERS, turnConfigured: false, error: 'turn_fetch_failed' }));
+  }
+}
+
 // HTTP server serves cached index.html, /health (Render), and /api/rooms (live lobby list)
 const server = http.createServer((req, res) => {
   let url;
@@ -695,6 +759,11 @@ const server = http.createServer((req, res) => {
     return;
   }
   const pathname = url.pathname;
+
+  if (pathname === '/api/ice-servers') {
+    handleIceServersRequest(req, res);
+    return;
+  }
 
   if (pathname === '/health') {
     let totalPlayers = 0;
@@ -1011,8 +1080,11 @@ wss.on('connection', (ws) => {
         sr,
         pcm: msg.pcm
       });
+      const filterSet = Array.isArray(msg.targetIds) && msg.targetIds.length > 0
+        ? new Set(msg.targetIds.map(String))
+        : null;
       activeRoom.players.forEach((other, oid) => {
-        if (oid !== id && other.ws.readyState === 1) {
+        if (oid !== id && other.ws.readyState === 1 && (!filterSet || filterSet.has(oid))) {
           try { other.ws.send(payload); } catch {}
         }
       });

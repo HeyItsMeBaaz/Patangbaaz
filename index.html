@@ -2638,37 +2638,68 @@
   let chatOpen = false;
   let ffRespawnTimer = null;
   const rtcPeers = new Map();
-  const RTC_CFG = {
+  let RTC_CFG = {
     iceCandidatePoolSize: 4,
     iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun.relay.metered.ca:80' },
-      {
-        urls: 'turn:global.relay.metered.ca:80',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:global.relay.metered.ca:80?transport=tcp',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:global.relay.metered.ca:443',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turns:global.relay.metered.ca:443?transport=tcp',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      }
+      { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
     ]
   };
+  let iceServersLoaded = false;
+  let iceServersPromise = null;
+  let turnConfigured = false;
   const rtcPendingIce = new Map();
   const rtcMakingOffer = new Set();
   const rtcRestarted = new Set();
+  const wsFallbackPeers = new Set();
+  const rtcFallbackTimers = new Map();
+
+  function isRtcPeerConnected(peerId) {
+    const pc = rtcPeers.get(peerId);
+    if (!pc) return false;
+    return pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed' || pc.connectionState === 'connected';
+  }
+
+  function clearRtcFallbackTimer(peerId) {
+    const t = rtcFallbackTimers.get(peerId);
+    if (t) {
+      clearTimeout(t);
+      rtcFallbackTimers.delete(peerId);
+    }
+  }
+
+  function scheduleRtcFallback(peerId, delayMs = 12000) {
+    clearRtcFallbackTimer(peerId);
+    rtcFallbackTimers.set(peerId, setTimeout(() => {
+      rtcFallbackTimers.delete(peerId);
+      if (!isRtcPeerConnected(peerId) && rtcPeers.has(peerId)) {
+        wsFallbackPeers.add(peerId);
+      }
+    }, delayMs));
+  }
+
+  function fetchIceServers() {
+    if (iceServersLoaded) return Promise.resolve(RTC_CFG);
+    if (iceServersPromise) return iceServersPromise;
+    if (!isHostedHttp) {
+      iceServersLoaded = true;
+      return Promise.resolve(RTC_CFG);
+    }
+    iceServersPromise = fetch('/api/ice-servers', { cache: 'no-store' })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (data && Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+          RTC_CFG = { iceCandidatePoolSize: 4, iceServers: data.iceServers };
+          turnConfigured = !!data.turnConfigured;
+        }
+        iceServersLoaded = true;
+        return RTC_CFG;
+      })
+      .catch(() => {
+        iceServersLoaded = true;
+        return RTC_CFG;
+      });
+    return iceServersPromise;
+  }
 
   // --- BULLETPROOF WEBSOCKET VOICE RELAY (G.711 μ-law @ 12kHz over WSS port 443) ---
   // Works on Airtel Wi-Fi, Concord Wi-Fi, Jio, hotspots & strict symmetric NAT/CGNAT
@@ -2731,6 +2762,7 @@
 
   function playIncomingVoicePcm(fromId, sr, b64) {
     if (!fromId || !b64 || gameMode !== 'online') return;
+    if (isRtcPeerConnected(fromId)) return;
     const ctx = ensureVoiceAudioCtx();
     if (!ctx) return;
     let bytes;
@@ -2768,7 +2800,7 @@
       const ratio = inRate / VOICE_SR;
 
       voiceProcNode.onaudioprocess = (ev) => {
-        if (gameMode !== 'online' || !netWs || netWs.readyState !== 1) {
+        if (gameMode !== 'online' || !netWs || netWs.readyState !== 1 || wsFallbackPeers.size === 0) {
           voiceActivelySpeaking = false;
           return;
         }
@@ -2808,6 +2840,7 @@
           netWs.send(JSON.stringify({
             type: 'voice_pcm',
             sr: VOICE_SR,
+            targetIds: Array.from(wsFallbackPeers),
             pcm: bytesToBase64(encoded)
           }));
         } catch (e) {}
@@ -3577,6 +3610,11 @@
             syncCommsButtonsVisibility();
             ensureVoiceAudioCtx();
             if (voiceMode === 'always') ensureLocalMic().then(() => applyMicState());
+            if (Array.isArray(msg.peerIds) && msg.peerIds.length > 0) {
+              fetchIceServers().then(() => {
+                msg.peerIds.forEach(pid => { if (pid !== netMyId) initiateRtcOffer(pid); });
+              });
+            }
           } else {
             resetMatch();
             enemies = [];
@@ -3610,6 +3648,11 @@
             syncCommsButtonsVisibility();
             ensureVoiceAudioCtx();
             if (voiceMode === 'always') ensureLocalMic().then(() => applyMicState());
+            if (Array.isArray(msg.peerIds) && msg.peerIds.length > 0) {
+              fetchIceServers().then(() => {
+                msg.peerIds.forEach(pid => { if (pid !== netMyId) initiateRtcOffer(pid); });
+              });
+            }
           }
         } else if (msg.type === 'lobby_update') {
           if (msg.room) activeRoomCode = msg.room;
@@ -4029,7 +4072,7 @@
         } else if (msg.type === 'voice_pcm') {
           playIncomingVoicePcm(msg.fromId, msg.sr, msg.pcm);
         } else if (msg.type === 'rtc_signal') {
-          // Legacy fallback ignored when WebSocket voice relay is active
+          handleRtcSignal(msg.fromId, msg.data);
         } else if (msg.type === 'powerup_removed' && msg.id) {
           powerups = powerups.filter(pu => pu.id !== msg.id);
         } else if (msg.type === 'peer_left') {
@@ -6993,6 +7036,13 @@
       localAudioStream = stream;
       startVoiceCapturePipeline(stream);
       applyMicState();
+      rtcPeers.forEach((pc, peerId) => {
+        const hasAudio = pc.getSenders().some(sd => sd.track && sd.track.kind === 'audio');
+        if (!hasAudio) {
+          stream.getAudioTracks().forEach(t => pc.addTrack(t, stream));
+          initiateRtcOffer(peerId, false);
+        }
+      });
       return stream;
     } catch (e) {
       if (!micPermWarned) {
@@ -7032,28 +7082,42 @@
       if (a.srcObject !== stream) a.srcObject = stream;
       a.play().catch(() => {});
     };
+    scheduleRtcFallback(peerId, 12000);
     pc.oniceconnectionstatechange = () => {
       if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        clearRtcFallbackTimer(peerId);
+        wsFallbackPeers.delete(peerId);
         rtcRestarted.delete(peerId);
         unlockRemoteAudioPlayback();
-      } else if (pc.iceConnectionState === 'failed' && !rtcRestarted.has(peerId)) {
-        rtcRestarted.add(peerId);
-        initiateRtcOffer(peerId, true);
+      } else if (pc.iceConnectionState === 'failed') {
+        if (!rtcRestarted.has(peerId)) {
+          rtcRestarted.add(peerId);
+          scheduleRtcFallback(peerId, 8000);
+          initiateRtcOffer(peerId, true);
+        } else {
+          clearRtcFallbackTimer(peerId);
+          wsFallbackPeers.add(peerId);
+        }
       }
     };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'connected') {
+        clearRtcFallbackTimer(peerId);
+        wsFallbackPeers.delete(peerId);
         rtcRestarted.delete(peerId);
         unlockRemoteAudioPlayback();
       } else if (pc.connectionState === 'failed') {
         if (!rtcRestarted.has(peerId)) {
           rtcRestarted.add(peerId);
+          scheduleRtcFallback(peerId, 8000);
           initiateRtcOffer(peerId, true);
         } else {
-          closeRtcPeer(peerId);
+          clearRtcFallbackTimer(peerId);
+          wsFallbackPeers.add(peerId);
         }
       } else if (pc.connectionState === 'closed') {
-        closeRtcPeer(peerId);
+        clearRtcFallbackTimer(peerId);
+        wsFallbackPeers.delete(peerId);
       }
     };
     return pc;
@@ -7088,6 +7152,7 @@
 
   async function handleRtcSignal(fromId, data) {
     if (!fromId || !data) return;
+    if (!iceServersLoaded) await fetchIceServers();
     const pc = createRtcPeer(fromId);
     if (!pc) return;
     const polite = String(netMyId || '') < String(fromId);
@@ -7133,6 +7198,8 @@
     rtcPendingIce.delete(peerId);
     rtcMakingOffer.delete(peerId);
     rtcRestarted.delete(peerId);
+    clearRtcFallbackTimer(peerId);
+    wsFallbackPeers.delete(peerId);
     voicePlayCursor.delete(peerId);
     const a = document.getElementById('aud-' + peerId);
     if (a) a.remove();
@@ -7141,6 +7208,9 @@
   function teardownVoice() {
     stopVoiceCapturePipeline();
     voicePlayCursor.clear();
+    rtcFallbackTimers.forEach(t => clearTimeout(t));
+    rtcFallbackTimers.clear();
+    wsFallbackPeers.clear();
     Array.from(rtcPeers.keys()).forEach(closeRtcPeer);
     if (localAudioStream) {
       localAudioStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
